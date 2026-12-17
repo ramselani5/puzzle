@@ -14,10 +14,14 @@ import { toKey, fromKey } from '../src/lib/date.js'
 import { difficultyForDate, DIFFICULTY_LABELS } from '../src/lib/difficulty.js'
 import { generate as generateQueens } from '../src/games/queens/logic.js'
 import { generate as generateZip } from '../src/games/zip/logic.js'
+import { generate as generateTango } from '../src/games/tango/logic.js'
+import { generate as generateSudoku } from '../src/games/sudoku/logic.js'
 
 const GENERATORS = {
   queens: generateQueens,
   zip: generateZip,
+  tango: generateTango,
+  sudoku: generateSudoku,
 }
 
 function parseArgs(argv) {

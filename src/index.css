@@ -430,6 +430,165 @@ button {
   fill: #fff;
 }
 
+/* Mini Sudoku ------------------------------------------------------------ */
+
+.sudoku-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--text);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--border);
+  gap: 1px;
+}
+
+.sudoku-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: min(7vw, 34px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sudoku-cell.given {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.sudoku-cell.match {
+  background: color-mix(in srgb, var(--tile, var(--accent)) 22%, var(--surface));
+}
+
+.sudoku-cell.selected {
+  background: color-mix(in srgb, var(--tile, var(--accent)) 38%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--tile, var(--accent));
+}
+
+.sudoku-cell.conflict {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 20%, var(--surface));
+}
+
+/* The 2x3 boxes get a heavier divider than the ordinary 1px cell gap. */
+.sudoku-cell.box-top { box-shadow: inset 0 2px 0 0 var(--text); }
+.sudoku-cell.box-left { box-shadow: inset 2px 0 0 0 var(--text); }
+.sudoku-cell.box-top.box-left { box-shadow: inset 0 2px 0 0 var(--text), inset 2px 0 0 0 var(--text); }
+.sudoku-cell.selected.box-top,
+.sudoku-cell.selected.box-left {
+  box-shadow: inset 0 0 0 2px var(--tile, var(--accent));
+}
+
+.sudoku-cell .notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  font-size: 0.3em;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sudoku-cell .notes i {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.key {
+  position: relative;
+  padding: 14px 0 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.key:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.key.spent {
+  opacity: 0.4;
+}
+
+.key small {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  right: 0;
+  font-size: 0.6rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Tango ------------------------------------------------------------------ */
+
+.tango-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--text);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--border);
+  gap: 1px;
+  position: relative;
+}
+
+.tango-cell {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: var(--surface);
+  font-size: min(7.5vw, 36px);
+  line-height: 1;
+}
+
+.tango-cell.given {
+  background: var(--surface-2);
+}
+
+.tango-cell.conflict {
+  background: color-mix(in srgb, var(--bad) 22%, var(--surface));
+}
+
+/* Sign markers sit on the gridlines between two cells. */
+.tango-sign {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin: -8.5px 0 0 -8.5px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--text);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+  pointer-events: none;
+  z-index: 2;
+}
+
 /* Modal ------------------------------------------------------------------ */
 
 .scrim {

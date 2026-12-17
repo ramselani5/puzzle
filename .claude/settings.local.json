@@ -8,7 +8,11 @@
       "PowerShell(node \"C:\\\\Users\\\\Admin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Admin-OneDrive-Desktop-linkdin\\\\06765516-4294-4d87-badb-679bf2875707\\\\scratchpad\\\\test-zip.mjs\")",
       "PowerShell(node \"C:\\\\Users\\\\Admin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Admin-OneDrive-Desktop-linkdin\\\\06765516-4294-4d87-badb-679bf2875707\\\\scratchpad\\\\test-play.mjs\")",
       "PowerShell(node tools/generate.mjs --days 14 --out \"C:\\\\Users\\\\Admin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Admin-OneDrive-Desktop-linkdin\\\\06765516-4294-4d87-badb-679bf2875707\\\\scratchpad\\\\puzzles-test.json\")",
-      "PowerShell(npm run *)"
+      "PowerShell(npm run *)",
+      "PowerShell(node \"C:\\\\Users\\\\Admin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Admin-OneDrive-Desktop-linkdin\\\\06765516-4294-4d87-badb-679bf2875707\\\\scratchpad\\\\test-sudoku.mjs\")",
+      "PowerShell(node \"C:\\\\Users\\\\Admin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Admin-OneDrive-Desktop-linkdin\\\\06765516-4294-4d87-badb-679bf2875707\\\\scratchpad\\\\diag-sudoku.mjs\")",
+      "PowerShell(node \"C:\\\\Users\\\\Admin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Admin-OneDrive-Desktop-linkdin\\\\06765516-4294-4d87-badb-679bf2875707\\\\scratchpad\\\\test-tango.mjs\")",
+      "PowerShell(node \"C:\\\\Users\\\\Admin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Admin-OneDrive-Desktop-linkdin\\\\06765516-4294-4d87-badb-679bf2875707\\\\scratchpad\\\\diag-tango.mjs\")"
     ]
   }
 }

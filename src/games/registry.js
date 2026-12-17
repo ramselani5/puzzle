@@ -5,6 +5,10 @@ import { generate as generateQueens } from './queens/logic.js'
 import Queens from './queens/Queens.jsx'
 import { generate as generateZip } from './zip/logic.js'
 import Zip from './zip/Zip.jsx'
+import { generate as generateTango } from './tango/logic.js'
+import Tango from './tango/Tango.jsx'
+import { generate as generateSudoku } from './sudoku/logic.js'
+import Sudoku from './sudoku/Sudoku.jsx'
 
 export const GAMES = [
   {
@@ -33,7 +37,9 @@ export const GAMES = [
     emoji: '🌗',
     accent: '#fb923c',
     tagline: 'Balance suns and moons, obey the signs.',
-    status: 'soon',
+    status: 'live',
+    Component: Tango,
+    generate: generateTango,
   },
   {
     id: 'sudoku',
@@ -41,7 +47,9 @@ export const GAMES = [
     emoji: '🔢',
     accent: '#a78bfa',
     tagline: 'Six by six, no repeats anywhere.',
-    status: 'soon',
+    status: 'live',
+    Component: Sudoku,
+    generate: generateSudoku,
   },
   {
     id: 'pinpoint',

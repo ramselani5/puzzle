@@ -4,14 +4,14 @@ Six daily puzzle games in the spirit of LinkedIn's, built to play with friends.
 One new set of puzzles every day, the same for everyone, with a shared
 leaderboard and a spoiler-free result you can paste into a group chat.
 
-| Game | Status | Rules in one line |
-| --- | --- | --- |
-| 👑 Queens | **live** | One crown per row, column and colour region; no two crowns touching. |
-| 🔗 Zip | **live** | Draw one path from 1 to the last number, filling every square. |
-| 🌗 Tango | planned | Balance suns and moons; obey the `=` and `×` signs. |
-| 🔢 Mini Sudoku | planned | 6×6, no repeats in any row, column or box. |
-| 🎯 Pinpoint | planned | Guess the category from as few clues as possible. |
-| 🔤 Word Hunt | planned | Find the hidden word in six tries. |
+| Game | Rules in one line |
+| --- | --- |
+| 👑 Queens | One crown per row, column and colour region; no two crowns touching. |
+| 🔗 Zip | Draw one path from 1 to the last number, filling every square. |
+| 🌗 Tango | Balance suns and moons; obey the `=` and `×` signs. |
+| 🔢 Mini Sudoku | 6×6, no repeats in any row, column or 2×3 box. |
+| 🎯 Pinpoint | Guess the category from as few clues as possible. |
+| 🔤 Word Hunt | Find the hidden word in six tries. |
 
 ## Running it
 
@@ -19,6 +19,8 @@ leaderboard and a spoiler-free result you can paste into a group chat.
 npm install
 npm run dev          # http://localhost:5173
 npm run build        # production build into dist/
+npm test             # 238 checks across all six game engines
+npm run check        # validate the word and category data
 ```
 
 The app works with no backend at all. Without Supabase credentials it generates
@@ -30,22 +32,42 @@ the identical board — and keeps results on the device.
 This is the part worth understanding, because it is what makes the daily puzzle
 feel curated rather than random.
 
-Difficulty is **measured, not guessed**. Every generated board is handed to a
-solver that only applies human deduction techniques, never brute force, and the
-board is graded by *which techniques it needs*:
+Difficulty is **measured, not guessed**, wherever it can be. Each generated
+board is handed to a solver that only applies human deduction techniques, never
+brute force, and is graded by what it actually demands. Crucially, every
+threshold below was set by sampling hundreds of boards and reading the real
+distribution — in two cases the measurement overturned the obvious design:
 
-- **Queens** — 1: naked singles alone. 2: needs region/line confinement once or
-  twice. 3: needs it repeatedly. 4: needs the "every candidate of this unit
-  touches that cell" rule. 5: pure logic is not enough, so there is guesswork.
+- **Queens** — one level per technique. 1: naked singles alone. 2–3: needs
+  region/line confinement, once or repeatedly. 4: needs the "every candidate of
+  this unit touches that cell" rule. 5: pure logic is not enough.
+- **Tango** — genuinely has three tiers (basic rules → enumerating a line's
+  legal completions → assuming a value to find a contradiction), so the first
+  two are split by how much of that work a board needs and level 5 is reserved
+  for boards requiring an assumption.
 - **Zip** — graded mainly on how many waypoints the board gives you (ten on a
   36-square board leaves nearly-forced hops; five leaves long stretches to
-  reason out), then nudged up or down by measured search effort.
+  reason out), then nudged by measured search effort.
+- **Mini Sudoku** — *the technique ladder does not exist at this size.* A 6×6
+  grid is constrained enough that naked singles cascade through nearly every
+  board: sampling 1,000 carve-downs found locked candidates and naked pairs to
+  be **never** required. So clue count is the lever here, with the ladder kept
+  only to catch the boards that do demand more.
+- **Word Hunt** — no solver applies, since there is nothing to deduce. Instead
+  words are scored on what genuinely makes them hard to corner: repeated
+  letters, rare letters, few vowels, and the size of the word's
+  "neighbourhood" — how many real words differ in a single position. That last
+  one is the `-IGHT` trap, and it is why `think`, `trick` and `folly` rate hard
+  while `uncle` and `earth` rate easy. Bands are the measured quintiles of the
+  answer list.
+- **Pinpoint** — hand-assigned, and the only honest option: no program can tell
+  you how obvious `Pomelo → Yuzu → Kumquat` is.
 
 Those grades are then scheduled onto a weekday curve in `src/lib/difficulty.js`:
 Monday opens gently and the week builds to a hard Saturday, with Sunday
 mid-pack. Change that one array to retune the whole week.
 
-Every puzzle is also verified to have **exactly one solution**. Rather than
+Every grid puzzle is also verified to have **exactly one solution**. Rather than
 generating boards and throwing away the non-unique ones — which turns out to
 reject over 90% of Queens boards, and keeps only the trivially easy survivors —
 the generators *repair* a board toward uniqueness:
@@ -107,9 +129,26 @@ src/lib/          seeded RNG, dates, local stats, Supabase client, routing
 src/components/   app shell, home screen, result modal, leaderboards
 src/games/<id>/   logic.js — generator, solvers, difficulty rater (no React)
                   <Game>.jsx — the board
-tools/            offline generator CLI and Supabase seeder
+tools/            generator CLI, Supabase seeder, word list builder, tests
 supabase/         schema and row-level security policies
 ```
 
 Each game's `logic.js` deliberately imports nothing from React or the browser,
-so the same code generates puzzles in Node and plays them in the browser.
+so the same code generates puzzles in Node and plays them in the browser — which
+is also what lets `npm test` exercise the real gameplay functions without a
+browser or a test framework.
+
+### Word and category data
+
+- `src/games/wordhunt/allowed.js` is generated by `npm run words` from
+  [dwyl/english-words](https://github.com/dwyl/english-words) (Unlicense /
+  public domain): 15,921 five-letter words, used **only** to validate guesses.
+  It is deliberately generous, because wrongly rejecting a real word annoys a
+  player far more than accepting an obscure one. If the network is blocked,
+  download the source file and pass `--from <path>`.
+- `src/games/wordhunt/answers.js` is a hand-curated list of 1,050 common words —
+  about three years of puzzles. Answers never come from the big dictionary.
+- `src/games/pinpoint/categories.js` holds 76 categories, 15–16 per difficulty.
+  Add your own freely; `npm run check` verifies every category accepts its own
+  name and the phrasings players actually type ("clouds", "types of cloud") and
+  rejects nonsense.

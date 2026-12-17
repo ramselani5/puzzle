@@ -27,7 +27,9 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
 
   const [puzzle, setPuzzle] = useState(null)
   const [error, setError] = useState(null)
-  const [status, setStatus] = useState('loading') // loading | playing | solved
+  const [status, setStatus] = useState('loading') // loading | playing | done
+  const [outcome, setOutcome] = useState(null) // 'won' | 'lost'
+  const [share, setShare] = useState(null) // optional per-game result grid
   const [elapsed, setElapsed] = useState(0)
   const [showResult, setShowResult] = useState(false)
   const [stats, setStats] = useState(null)
@@ -59,7 +61,9 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
         if (isDaily && isDailyDone(game.id, date)) {
           const prior = getDailyResult(game.id, date)
           setElapsed(prior?.timeMs ?? 0)
-          setStatus('solved')
+          setOutcome(prior?.won === false ? 'lost' : 'won')
+          setShare(prior?.share ?? null)
+          setStatus('done')
           setShowResult(true)
         } else {
           startedAt.current = Date.now()
@@ -89,27 +93,50 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
 
   /* ---------------------------------------------------------- finishing */
 
-  const handleWin = useCallback(() => {
-    if (status !== 'playing') return
-    frozenAt.current = Date.now() - startedAt.current
-    const timeMs = frozenAt.current
+  /**
+   * Finish a round. Games that cannot be lost (the grid puzzles) only ever
+   * call onWin; Word Hunt and Pinpoint can run out of attempts, so they report
+   * a loss, which breaks the streak but still counts as played.
+   */
+  const finish = useCallback(
+    (won, detail = {}) => {
+      if (status !== 'playing') return
+      frozenAt.current = Date.now() - startedAt.current
+      const timeMs = frozenAt.current
 
-    setElapsed(timeMs)
-    setStatus('solved')
-    setShowResult(true)
+      setElapsed(timeMs)
+      setOutcome(won ? 'won' : 'lost')
+      setShare(detail.share ?? null)
+      setStatus('done')
+      setShowResult(true)
 
-    if (!isDaily) return
+      if (!isDaily) return
 
-    clearProgress(game.id, date)
-    const next = recordResult(game.id, date, { won: true, timeMs })
-    setStats(next)
-    setDailyResult(game.id, date, { timeMs, difficulty: puzzle?.difficulty })
+      clearProgress(game.id, date)
+      const next = recordResult(game.id, date, { won, timeMs })
+      setStats(next)
+      setDailyResult(game.id, date, {
+        timeMs,
+        won,
+        share: detail.share ?? null,
+        difficulty: puzzle?.difficulty,
+      })
 
-    const player = getPlayerName()
-    if (player) {
-      submitScore(game.id, date, { player, timeMs, mistakes: 0, won: true }).catch(() => {})
-    }
-  }, [status, isDaily, game.id, date, puzzle])
+      const player = getPlayerName()
+      if (player) {
+        submitScore(game.id, date, {
+          player,
+          timeMs: won ? timeMs : null,
+          mistakes: detail.mistakes ?? 0,
+          won,
+        }).catch(() => {})
+      }
+    },
+    [status, isDaily, game.id, date, puzzle],
+  )
+
+  const handleWin = useCallback((detail) => finish(true, detail), [finish])
+  const handleLose = useCallback((detail) => finish(false, detail), [finish])
 
   const savedState = isDaily ? loadProgress(game.id, date) : null
   const persist = useCallback(
@@ -162,10 +189,12 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
       {puzzle && (
         <Board
           puzzle={puzzle}
-          solved={status === 'solved'}
+          solved={status === 'done'}
+          outcome={outcome}
           savedState={savedState}
           onPersist={persist}
           onWin={handleWin}
+          onLose={handleLose}
         />
       )}
 
@@ -188,6 +217,8 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
           game={game}
           date={date}
           isDaily={isDaily}
+          won={outcome !== 'lost'}
+          share={share}
           timeMs={elapsed}
           difficulty={shown}
           stats={stats}
@@ -196,7 +227,7 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
         />
       )}
 
-      {status === 'solved' && !showResult && (
+      {status === 'done' && !showResult && (
         <div className="toolbar">
           <button className="btn" onClick={() => setShowResult(true)}>
             Show result

@@ -9,7 +9,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "generate": "node tools/generate.mjs",
-    "seed": "node tools/seed-supabase.mjs"
+    "seed": "node tools/seed-supabase.mjs",
+    "words": "node tools/build-wordlist.mjs",
+    "test": "node tools/test-games.mjs",
+    "check": "node tools/check-words.mjs && node tools/check-categories.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.46.1",

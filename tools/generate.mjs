@@ -16,12 +16,16 @@ import { generate as generateQueens } from '../src/games/queens/logic.js'
 import { generate as generateZip } from '../src/games/zip/logic.js'
 import { generate as generateTango } from '../src/games/tango/logic.js'
 import { generate as generateSudoku } from '../src/games/sudoku/logic.js'
+import { generate as generatePinpoint } from '../src/games/pinpoint/logic.js'
+import { generate as generateWordHunt } from '../src/games/wordhunt/logic.js'
 
 const GENERATORS = {
   queens: generateQueens,
   zip: generateZip,
   tango: generateTango,
   sudoku: generateSudoku,
+  pinpoint: generatePinpoint,
+  wordhunt: generateWordHunt,
 }
 
 function parseArgs(argv) {

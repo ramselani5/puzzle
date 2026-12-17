@@ -589,6 +589,211 @@ button {
   z-index: 2;
 }
 
+/* Word Hunt -------------------------------------------------------------- */
+
+.word-grid {
+  display: grid;
+  gap: 6px;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.word-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.word-tile {
+  display: grid;
+  place-items: center;
+  width: min(15vw, 62px);
+  height: min(15vw, 62px);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  font-size: min(7vw, 30px);
+  font-weight: 700;
+  text-transform: uppercase;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.1s ease;
+}
+
+.word-tile.filled {
+  border-color: var(--muted);
+  transform: scale(1.04);
+}
+
+.word-tile.correct {
+  background: var(--good);
+  border-color: var(--good);
+  color: #06281b;
+}
+
+.word-tile.present {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #2e2206;
+}
+
+.word-tile.absent {
+  background: var(--surface-3);
+  border-color: var(--surface-3);
+  color: var(--muted);
+}
+
+.word-row.shake {
+  animation: shake 0.42s;
+}
+
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-7px); }
+  40%, 60% { transform: translateX(7px); }
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 76px;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+.keyboard {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.key-row {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+}
+
+.key.letter,
+.key.wide {
+  flex: 1;
+  min-width: 0;
+  padding: 15px 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.key.wide {
+  flex: 1.6;
+  font-size: 0.78rem;
+}
+
+.key.letter.correct {
+  background: var(--good);
+  border-color: var(--good);
+  color: #06281b;
+}
+
+.key.letter.present {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #2e2206;
+}
+
+.key.letter.absent {
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+/* Pinpoint ---------------------------------------------------------------- */
+
+.clue-list {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.clue {
+  padding: 15px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-align: center;
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  animation: rise 0.3s ease;
+}
+
+.clue.pending {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--surface) 0 10px,
+    var(--surface-2) 10px 20px
+  );
+  color: transparent;
+  font-weight: 400;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+
+.guess-log {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.guess-log .wrong {
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bad) 15%, var(--surface));
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-decoration: line-through;
+}
+
+.option-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.option {
+  padding: 13px 15px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  text-align: left;
+  font-size: 0.97rem;
+  font-weight: 600;
+}
+
+.option:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.option.correct {
+  background: var(--good);
+  border-color: var(--good);
+  color: #06281b;
+}
+
+.option.wrong {
+  background: color-mix(in srgb, var(--bad) 22%, var(--surface));
+  border-color: var(--bad);
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+
 /* Modal ------------------------------------------------------------------ */
 
 .scrim {
@@ -617,6 +822,19 @@ button {
   margin: 0 0 4px;
   font-size: 1.4rem;
   letter-spacing: -0.02em;
+}
+
+.share-grid {
+  margin: 14px 0 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  text-align: center;
+  white-space: pre;
+  overflow-x: auto;
 }
 
 .stats-row {

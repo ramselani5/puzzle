@@ -5,24 +5,41 @@ import { getStats, getPlayerName } from '../lib/storage.js'
 import { fetchLeaderboard, isConfigured, submitScore } from '../lib/supabase.js'
 import NamePrompt from './NamePrompt.jsx'
 
-/** Spoiler-free result line, in the Wordle tradition: times, never answers. */
-function shareText(game, date, timeMs, difficulty) {
+/**
+ * Spoiler-free result, in the Wordle tradition: times and emoji, never
+ * answers. Games that have a grid worth showing (Word Hunt's greens and
+ * yellows, Pinpoint's clue count) pass it in as `share`.
+ */
+function shareText(game, date, timeMs, difficulty, won, share) {
   const pips = '●'.repeat(difficulty) + '○'.repeat(5 - difficulty)
-  return [
+  const lines = [
     `Daily Six · ${game.name} #${puzzleNumber(date)}`,
-    `${DIFFICULTY_LABELS[difficulty]} ${pips} — ${formatDuration(timeMs)}`,
-    window.location.origin + window.location.pathname,
-  ].join('\n')
+    `${DIFFICULTY_LABELS[difficulty]} ${pips} — ${won ? formatDuration(timeMs) : 'missed it'}`,
+  ]
+  if (share) lines.push('', share)
+  lines.push('', window.location.origin + window.location.pathname)
+  return lines.join('\n')
 }
 
-export default function ResultModal({ game, date, isDaily, timeMs, difficulty, stats, onClose, onPlayAnother }) {
+export default function ResultModal({
+  game,
+  date,
+  isDaily,
+  won = true,
+  share,
+  timeMs,
+  difficulty,
+  stats,
+  onClose,
+  onPlayAnother,
+}) {
   const [copied, setCopied] = useState(false)
   const [askName, setAskName] = useState(false)
   const [player, setPlayer] = useState(getPlayerName())
   const live = stats ?? getStats(game.id)
 
-  const share = async () => {
-    const text = shareText(game, date, timeMs, difficulty)
+  const doShare = async () => {
+    const text = shareText(game, date, timeMs, difficulty, won, share)
     try {
       if (navigator.share) {
         await navigator.share({ text })
@@ -39,11 +56,13 @@ export default function ResultModal({ game, date, isDaily, timeMs, difficulty, s
   return (
     <div className="scrim" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>{isDaily ? 'Solved it' : 'Nice one'}</h3>
+        <h3>{won ? (isDaily ? 'Solved it' : 'Nice one') : 'So close'}</h3>
         <p className="muted small" style={{ margin: 0 }}>
-          {game.name} {isDaily ? `#${puzzleNumber(date)}` : 'practice'} · {DIFFICULTY_LABELS[difficulty]} ·{' '}
-          {formatDuration(timeMs)}
+          {game.name} {isDaily ? `#${puzzleNumber(date)}` : 'practice'} · {DIFFICULTY_LABELS[difficulty]}
+          {won ? ` · ${formatDuration(timeMs)}` : ''}
         </p>
+
+        {share && <pre className="share-grid">{share}</pre>}
 
         {isDaily && (
           <div className="stats-row">
@@ -75,7 +94,7 @@ export default function ResultModal({ game, date, isDaily, timeMs, difficulty, s
         {isDaily && <GameLeaderboard game={game} date={date} player={player} />}
 
         <div className="row" style={{ marginTop: 16 }}>
-          <button className="btn primary" onClick={share} style={{ flex: 1 }}>
+          <button className="btn primary" onClick={doShare} style={{ flex: 1 }}>
             {copied ? 'Copied ✓' : 'Share result'}
           </button>
           <button className="btn" onClick={onPlayAnother}>

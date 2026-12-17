@@ -9,6 +9,10 @@ import { generate as generateTango } from './tango/logic.js'
 import Tango from './tango/Tango.jsx'
 import { generate as generateSudoku } from './sudoku/logic.js'
 import Sudoku from './sudoku/Sudoku.jsx'
+import { generate as generatePinpoint } from './pinpoint/logic.js'
+import Pinpoint from './pinpoint/Pinpoint.jsx'
+import { generate as generateWordHunt } from './wordhunt/logic.js'
+import WordHunt from './wordhunt/WordHunt.jsx'
 
 export const GAMES = [
   {
@@ -57,7 +61,9 @@ export const GAMES = [
     emoji: '🎯',
     accent: '#34d399',
     tagline: 'Guess the category in as few clues as you can.',
-    status: 'soon',
+    status: 'live',
+    Component: Pinpoint,
+    generate: generatePinpoint,
   },
   {
     id: 'wordhunt',
@@ -65,7 +71,9 @@ export const GAMES = [
     emoji: '🔤',
     accent: '#f472b6',
     tagline: 'Find the hidden word in six tries.',
-    status: 'soon',
+    status: 'live',
+    Component: WordHunt,
+    generate: generateWordHunt,
   },
 ]
 

@@ -19,7 +19,8 @@
       "PowerShell(node tools/build-wordlist.mjs --from \"C:\\\\Users\\\\Admin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Admin-OneDrive-Desktop-linkdin\\\\06765516-4294-4d87-badb-679bf2875707\\\\scratchpad\\\\words_alpha.txt\"; Write-Output \"---bytes---\"; \\(Get-Item src\\\\games\\\\wordhunt\\\\allowed.js\\).Length)",
       "PowerShell(node tools/check-words.mjs)",
       "PowerShell(node \"C:\\\\Users\\\\Admin\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Admin-OneDrive-Desktop-linkdin\\\\06765516-4294-4d87-badb-679bf2875707\\\\scratchpad\\\\test-wordhunt.mjs\")",
-      "PowerShell(node tools/check-categories.mjs)"
+      "PowerShell(node tools/check-categories.mjs)",
+      "PowerShell(git *)"
     ]
   }
 }

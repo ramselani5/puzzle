@@ -107,20 +107,13 @@ out of the browser; run the seed script from your own machine only.
 
 ## Deploying free
 
-Any static host works. The app uses hash routing specifically so no server
-rewrite rules are needed and deep links survive a refresh.
+See **[DEPLOY.md](DEPLOY.md)** for step-by-step instructions. The short version:
+push to GitHub, import at [vercel.com/new](https://vercel.com/new), deploy. Vercel
+detects Vite on its own (`npm run build` → `dist`), and the app uses hash routing
+specifically so no host needs rewrite rules and deep links survive a refresh.
 
-**Vercel** (recommended):
-
-1. Push this folder to a GitHub repository.
-2. Import it at [vercel.com/new](https://vercel.com/new). Vercel detects Vite on
-   its own — build `npm run build`, output `dist`.
-3. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under Settings →
-   Environment Variables, if you are using the leaderboard.
-4. Deploy, then send your friends the URL.
-
-Cloudflare Pages and Netlify work identically (`npm run build` → `dist`), and
-GitHub Pages needs only `base: './'` adding to `vite.config.js`.
+Cloudflare Pages and Netlify are identical; GitHub Pages needs only `base: './'`
+adding to `vite.config.js`.
 
 ## Layout
 

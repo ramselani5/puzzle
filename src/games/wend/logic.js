@@ -1,157 +1,253 @@
-// Wend: six scrambled letters hide a six-letter word. Tap letters to spell
-// words; any real word you can make counts as a bonus find, but the round is
-// won by finding a word that uses all six.
+// Wend: themed words wind through a 6×6 grid of letters. Trace each word
+// through neighbouring squares (up, down, left, right); a word that matches
+// locks in its own colour. Find every word to finish. Squares no word uses
+// are greyed out from the start, so the board shows how much room is left.
 //
-// Like Word Hunt there is no solver to measure difficulty against, so it is
-// modelled from what makes an anagram hard to see:
-//
-//   - more distinct letters means more arrangements to sift through
-//   - no familiar ending (-er, -ly, -ing ...) to anchor on
-//   - very few or very many vowels, which hide the word's syllable shape
-//   - awkward letters that rarely sit where you first put them
-//
-// The bands are the quintiles of the target list itself, computed once, so
-// each level draws from about a fifth of the words however the list grows.
+// Pure logic, no React — the same code generates puzzles in Node and checks
+// moves in the browser.
 
-import { TARGETS, SHORT } from './words.js'
-import { ANSWERS } from '../wordhunt/answers.js'
+import { THEMES } from './themes.js'
 
-export const LENGTH = 6
-export const MIN_WORD = 3
-/** Revealing all six would hand over the answer, so hints stop one short. */
-export const MAX_HINTS = LENGTH - 1
+export const SIZE = 6
+export const CELLS = SIZE * SIZE
+export const BLOCK = '.'
+export const MIN_WORD = 4
+export const MAX_WORD = 10
 
-const VOWELS = new Set(['a', 'e', 'i', 'o', 'u'])
-const AWKWARD = new Set(['j', 'q', 'x', 'z', 'v', 'k', 'w', 'y'])
-const ANCHORS = ['ing', 'er', 'ed', 'ly', 'en', 'le', 'al', 'on', 're', 'un', 'in', 'ex']
+/** Word colours, in the order words are found. */
+export const COLORS = ['#e3b53a', '#e05072', '#9b5de0', '#6bb83a', '#3fa7e0', '#f08a3c']
 
-export const DICTIONARY = new Set([...SHORT, ...ANSWERS, ...TARGETS])
-const TARGET_SET = new Set(TARGETS)
+/* ------------------------------------------------------------------ grid */
 
-/* ---------------------------------------------------------------- letters */
+export const rowOf = (cell) => Math.floor(cell / SIZE)
+export const colOf = (cell) => cell % SIZE
 
-function counts(word) {
-  const map = new Map()
-  for (const ch of word) map.set(ch, (map.get(ch) ?? 0) + 1)
-  return map
+export function neighbours(cell) {
+  const r = rowOf(cell)
+  const c = colOf(cell)
+  const out = []
+  if (r > 0) out.push(cell - SIZE)
+  if (r < SIZE - 1) out.push(cell + SIZE)
+  if (c > 0) out.push(cell - 1)
+  if (c < SIZE - 1) out.push(cell + 1)
+  return out
 }
 
-/** Whether word can be spelled from the rack, using each tile at most once. */
-export function canSpell(word, rack) {
-  const have = counts(rack.join ? rack.join('') : rack)
-  for (const [ch, n] of counts(word)) if ((have.get(ch) ?? 0) < n) return false
-  return true
-}
+export const adjacent = (a, b) => neighbours(a).includes(b)
 
-const sameLetters = (a, b) => a.length === b.length && [...a].sort().join('') === [...b].sort().join('')
+export const spell = (grid, path) => path.map((cell) => grid[cell]).join('')
+
+/* ---------------------------------------------------------------- solver */
+
+/** Every path over free squares that spells word. Letters prune this hard. */
+export function placements(word, grid, free) {
+  const out = []
+  const path = []
+  const used = new Set()
+  const walk = (cell, i) => {
+    if (!free.has(cell) || used.has(cell) || grid[cell] !== word[i]) return
+    path.push(cell)
+    used.add(cell)
+    if (i === word.length - 1) out.push(path.slice())
+    else for (const next of neighbours(cell)) walk(next, i + 1)
+    path.pop()
+    used.delete(cell)
+  }
+  for (const cell of free) walk(cell, 0)
+  return out
+}
 
 /**
- * A word wins if it uses every tile and is a real six-letter word. Accepting
- * any such anagram matters: if the target is LISTEN, typing SILENT is just as
- * correct and it would be maddening to be told otherwise.
+ * Fit every remaining word onto the free squares without overlaps. Returns a
+ * { word: path } map, or null when there is no way to do it. The most
+ * constrained word goes first, so the search stays tiny on a 36-square board.
  */
-export function isWinningWord(word, target) {
-  return word === target || (sameLetters(word, target) && TARGET_SET.has(word))
-}
-
-/** Every dictionary word the rack can make, shortest first then A to Z. */
-export function wordsFrom(rack) {
-  const out = []
-  for (const word of DICTIONARY) {
-    if (word.length >= MIN_WORD && word.length <= LENGTH && canSpell(word, rack)) out.push(word)
+export function solve(grid, words, free) {
+  if (!words.length) return {}
+  let best = null
+  for (const word of words) {
+    const options = placements(word, grid, free)
+    if (!options.length) return null
+    if (!best || options.length < best.options.length) best = { word, options }
   }
-  return out.sort((a, b) => a.length - b.length || a.localeCompare(b))
+  const rest = words.filter((w) => w !== best.word)
+  for (const path of best.options) {
+    const left = new Set(free)
+    for (const cell of path) left.delete(cell)
+    const solution = solve(grid, rest, left)
+    if (solution) return { ...solution, [best.word]: path }
+  }
+  return null
 }
 
-/** What happens when a word is submitted: 'win', 'bonus', 'repeat', or a reason it was refused. */
-export function judge(word, target, found) {
-  if (word.length < MIN_WORD) return { kind: 'short' }
-  if (isWinningWord(word, target)) return { kind: 'win' }
-  if (!DICTIONARY.has(word)) return { kind: 'unknown' }
-  if (found.includes(word)) return { kind: 'repeat' }
-  return { kind: 'bonus' }
+/** Squares not greyed out and not already taken by a found word. */
+export function freeCells(grid, found) {
+  const taken = new Set(found.flatMap((f) => f.path))
+  const free = new Set()
+  for (let i = 0; i < CELLS; i++) if (grid[i] !== BLOCK && !taken.has(i)) free.add(i)
+  return free
 }
 
-/* ------------------------------------------------------------- difficulty */
-
-export function difficultyScore(word) {
-  const letters = [...word]
-  const distinct = new Set(letters).size
-  const vowels = letters.filter((ch) => VOWELS.has(ch)).length
-  const awkward = letters.filter((ch) => AWKWARD.has(ch)).length
-  const anchored = ANCHORS.some((a) => word.endsWith(a) || word.startsWith(a))
-
-  return (
-    distinct * 1.2 +
-    (anchored ? 0 : 2.5) +
-    (vowels <= 1 ? 1.5 : 0) +
-    (vowels >= 4 ? 1 : 0) +
-    awkward * 0.6
-  )
+/**
+ * What tracing path means right now.
+ *   { kind: 'found', word }   — locks in
+ *   { kind: 'blocks', word }  — a real answer, but this route would leave no
+ *                               room for the others, so it is refused
+ *   { kind: 'none' }
+ * A route other than the intended one is fine as long as everything else still
+ * fits; telling a player their correct word is wrong would be maddening.
+ */
+export function judgePath(grid, words, found, path) {
+  const text = spell(grid, path)
+  const done = new Set(found.map((f) => f.word))
+  const word = words.find((w) => w === text && !done.has(w))
+  if (!word) return { kind: 'none' }
+  const free = freeCells(grid, found)
+  for (const cell of path) free.delete(cell)
+  const rest = words.filter((w) => w !== word && !done.has(w))
+  return solve(grid, rest, free) ? { kind: 'found', word } : { kind: 'blocks', word }
 }
 
-let bands = null
-function getBands() {
-  if (bands) return bands
-  const scores = TARGETS.map(difficultyScore).sort((a, b) => a - b)
-  bands = [0.2, 0.4, 0.6, 0.8].map((q) => scores[Math.floor(q * scores.length)])
-  return bands
+/**
+ * Whether a partly traced path can still become a word in some complete
+ * solution. Used by the hint to say "on track" or "that will not work".
+ */
+export function pathIsOnTrack(grid, words, found, path) {
+  const prefix = spell(grid, path)
+  const done = new Set(found.map((f) => f.word))
+  const free = freeCells(grid, found)
+  for (const word of words) {
+    if (done.has(word) || !word.startsWith(prefix)) continue
+    for (const option of placements(word, grid, free)) {
+      if (!path.every((cell, i) => option[i] === cell)) continue
+      const left = new Set(free)
+      for (const cell of option) left.delete(cell)
+      if (solve(grid, words.filter((w) => w !== word && !done.has(w)), left)) return true
+    }
+  }
+  return false
 }
-
-export function rateDifficulty(word) {
-  const score = difficultyScore(word)
-  const cut = getBands()
-  for (let i = 0; i < cut.length; i++) if (score < cut[i]) return i + 1
-  return 5
-}
-
-let pools = null
-function getPools() {
-  if (pools) return pools
-  pools = { 1: [], 2: [], 3: [], 4: [], 5: [] }
-  for (const word of TARGETS) pools[rateDifficulty(word)].push(word)
-  return pools
-}
-
-export const poolSizes = () => Object.fromEntries(Object.entries(getPools()).map(([d, p]) => [d, p.length]))
 
 /* ---------------------------------------------------------------- sharing */
 
-/** 🟩 per letter found unaided, 🟨 per letter given away by a hint. */
-export function shareGrid(hints, bonus, won) {
-  if (!won) return `${'⬛'.repeat(LENGTH)}\n${bonus} bonus`
-  return `${'🟨'.repeat(hints)}${'🟩'.repeat(LENGTH - hints)}\n${bonus} bonus`
+/** One square per word in list order: green if found unaided, yellow if hinted. */
+export function shareGrid(words, hints) {
+  return words.map((w) => ((hints[w] ?? 0) > 0 ? '🟨' : '🟩')).join('')
 }
+
+/** List order under the board: shortest first, then A to Z. */
+export const listOrder = (words) => words.slice().sort((a, b) => a.length - b.length || a.localeCompare(b))
 
 /* -------------------------------------------------------------- generator */
 
-// Same light scramble as Word Hunt, so the answer is not in plain sight in
-// localStorage or the network tab. A courtesy against spoilers, not security.
+// The same light scramble Word Hunt uses, so the answers are not sitting in
+// plain sight in localStorage or the network tab. A courtesy, not security.
 const rot13 = (text) =>
   text.replace(/[a-z]/g, (ch) => String.fromCharCode(((ch.charCodeAt(0) - 97 + 13) % 26) + 97))
 
-export const revealAnswer = (puzzle) => rot13(puzzle.token)
+export const revealWords = (puzzle) => puzzle.tokens.map(rot13)
 
-/** Shuffle until the rack does not already spell a winning word. */
-export function scramble(word, rng) {
-  let rack = rng.shuffle([...word])
-  for (let tries = 0; tries < 20 && isWinningWord(rack.join(''), word); tries++) rack = rng.shuffle([...word])
-  return rack
+/**
+ * Difficulty is set by construction rather than measured afterwards, because
+ * the levers are direct: more words, more of the board filled (fewer grey
+ * squares to rule things out), and paths that turn more often instead of
+ * running in straight lines.
+ */
+export const LEVELS = {
+  1: { count: 4, min: 22, max: 26, straight: 0.75 },
+  2: { count: 4, min: 25, max: 29, straight: 0.6 },
+  3: { count: 5, min: 26, max: 30, straight: 0.5 },
+  4: { count: 5, min: 29, max: 32, straight: 0.35 },
+  5: { count: 6, min: 31, max: 34, straight: 0.2 },
+}
+
+function pickWords(rng, level) {
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const theme = rng.pick(THEMES)
+    const chosen = rng.shuffle(theme.words).slice(0, level.count)
+    const total = chosen.reduce((n, w) => n + w.length, 0)
+    if (total >= level.min && total <= level.max) return { theme: theme.name, words: chosen }
+  }
+  return null
+}
+
+/** Random self-avoiding walk of the given length, biased to run straight. */
+function walk(rng, taken, start, length, straight, budget) {
+  const path = [start]
+  const used = new Set([start])
+  const step = () => {
+    if (path.length === length) return true
+    if (budget.left-- <= 0) return false
+    const last = path[path.length - 1]
+    let options = rng.shuffle(neighbours(last).filter((c) => !taken.has(c) && !used.has(c)))
+    if (path.length > 1 && rng() < straight) {
+      const ahead = last + (last - path[path.length - 2])
+      options = options.includes(ahead) && adjacent(last, ahead) ? [ahead, ...options.filter((c) => c !== ahead)] : options
+    }
+    for (const next of options) {
+      path.push(next)
+      used.add(next)
+      if (step()) return true
+      path.pop()
+      used.delete(next)
+    }
+    return false
+  }
+  return step() ? path : null
+}
+
+/** Wind every word into the grid, longest first, backtracking when stuck. */
+function pack(rng, words, straight) {
+  const order = words.slice().sort((a, b) => b.length - a.length)
+  const taken = new Set()
+  const paths = {}
+  const budget = { left: 40000 }
+
+  const place = (i) => {
+    if (i === order.length) return true
+    const word = order[i]
+    const starts = rng.shuffle([...Array(CELLS).keys()].filter((c) => !taken.has(c)))
+    for (const start of starts.slice(0, 12)) {
+      const path = walk(rng, taken, start, word.length, straight, budget)
+      if (!path) continue
+      path.forEach((c) => taken.add(c))
+      paths[word] = path
+      if (place(i + 1)) return true
+      path.forEach((c) => taken.delete(c))
+      delete paths[word]
+      if (budget.left <= 0) return false
+    }
+    return false
+  }
+
+  return place(0) ? paths : null
 }
 
 export function generate(rng, difficulty = 3) {
-  const pool = getPools()[difficulty]
-  const word = pool?.length ? rng.pick(pool) : rng.pick(TARGETS)
-  const rack = scramble(word, rng)
+  const level = LEVELS[difficulty] ?? LEVELS[3]
 
-  return {
-    game: 'wend',
-    length: LENGTH,
-    rack,
-    token: rot13(word),
-    // Counted once here so the page can show "3 of 17" without scanning the
-    // dictionary on every render.
-    bonusTotal: wordsFrom(rack).filter((w) => !isWinningWord(w, word)).length,
-    difficulty: rateDifficulty(word),
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const picked = pickWords(rng, level)
+    if (!picked) continue
+    const paths = pack(rng, picked.words, level.straight)
+    if (!paths) continue
+
+    const grid = new Array(CELLS).fill(BLOCK)
+    for (const [word, path] of Object.entries(paths)) path.forEach((cell, i) => (grid[cell] = word[i]))
+
+    // Belt and braces: the board must be solvable by the same code that
+    // judges the player's moves.
+    const free = new Set(grid.flatMap((ch, i) => (ch === BLOCK ? [] : [i])))
+    if (!solve(grid, picked.words, free)) continue
+
+    return {
+      game: 'wend',
+      size: SIZE,
+      theme: picked.theme,
+      grid: grid.join(''),
+      tokens: listOrder(picked.words).map(rot13),
+      difficulty,
+    }
   }
+  throw new Error('Wend: could not build a board')
 }

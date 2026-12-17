@@ -17,7 +17,7 @@ import * as Pinpoint from '../src/games/pinpoint/logic.js'
 import { ANSWERS } from '../src/games/wordhunt/answers.js'
 import { CATEGORIES } from '../src/games/pinpoint/categories.js'
 import * as Wend from '../src/games/wend/logic.js'
-import { TARGETS as WEND_TARGETS, SHORT as WEND_SHORT } from '../src/games/wend/words.js'
+import { THEMES } from '../src/games/wend/themes.js'
 
 let failures = 0
 let checks = 0
@@ -203,34 +203,60 @@ check(CATEGORIES.length >= 50, `only ${CATEGORIES.length} categories`)
 /* ------------------------------------------------------------------ Wend */
 
 section('Wend')
+const { SIZE: WS, BLOCK: WB } = Wend
 for (let d = 1; d <= 5; d++) {
-  for (let s = 0; s < 6; s++) {
+  for (let s = 0; s < 8; s++) {
     const puzzle = Wend.generate(makeRng(`test:wend:${d}:${s}`), d)
-    const target = Wend.revealAnswer(puzzle)
+    const words = Wend.revealWords(puzzle)
+    const level = Wend.LEVELS[d]
+    const letters = words.reduce((n, w) => n + w.length, 0)
+    const grid = puzzle.grid
     check(puzzle.difficulty === d, `d${d}: generated difficulty ${puzzle.difficulty}`)
-    check(puzzle.rack.length === 6, `d${d}: rack has ${puzzle.rack.length} letters`)
-    check(eq([...puzzle.rack].sort(), [...target].sort()), `d${d}: rack is not an anagram of ${target}`)
-    check(!Wend.isWinningWord(puzzle.rack.join(''), target), `d${d}: rack already spells the answer`)
-    check(puzzle.bonusTotal >= 1, `d${d}: ${target} offers no bonus words`)
+    check(grid.length === WS * WS, `d${d}: grid has ${grid.length} squares`)
+    check(words.length === level.count, `d${d}: ${words.length} words`)
+    check(letters >= level.min && letters <= level.max, `d${d}: ${letters} letters`)
+    check([...grid].filter((ch) => ch !== WB).length === letters, `d${d}: letter squares do not match the words`)
+    const free = new Set([...grid].flatMap((ch, i) => (ch === WB ? [] : [i])))
+    const solution = Wend.solve(grid, words, free)
+    check(solution !== null, `d${d}: board cannot be solved`)
+    if (!solution) continue
+    // Playing the solution word by word must lock every word in and never
+    // be refused as blocking.
+    const found = []
+    for (const word of words) {
+      const verdict = Wend.judgePath(grid, words, found, solution[word])
+      check(verdict.kind === 'found' && verdict.word === word, `d${d}: ${word} refused (${verdict.kind})`)
+      found.push({ word, path: solution[word] })
+    }
+    check(Wend.freeCells(grid, found).size === 0, `d${d}: squares left over after every word`)
   }
 }
-const wendSizes = Wend.poolSizes()
-for (let d = 1; d <= 5; d++) check(wendSizes[d] >= 40, `Wend level ${d} has only ${wendSizes[d]} words`)
-check(Wend.canSpell('ten', [...'listen']) && !Wend.canSpell('tent', [...'listen']), 'canSpell ignores tile counts')
-check(Wend.isWinningWord('silent', 'listen'), 'an anagram that is a real word should win')
-check(Wend.judge('lis', 'listen', []).kind === 'unknown', 'nonsense accepted')
-check(Wend.judge('ten', 'listen', []).kind === 'bonus', 'bonus word refused')
-check(Wend.judge('ten', 'listen', ['ten']).kind === 'repeat', 'repeat counted twice')
-check(Wend.judge('to', 'listen', []).kind === 'short', 'two-letter word accepted')
-check(Wend.shareGrid(2, 3, true) === '🟨🟨🟩🟩🟩🟩\n3 bonus', `share grid wrong: ${Wend.shareGrid(2, 3, true)}`)
-for (const word of WEND_TARGETS) {
-  if (word.length !== 6 || !/^[a-z]+$/.test(word)) check(false, `bad Wend target "${word}"`)
+
+// A tiny hand-made board: CAT across the top, DOG down the left below it.
+{
+  const B = WB
+  const grid = ['c', 'a', 't', B, B, B, 'd', B, B, B, B, B, 'o', B, B, B, B, B, 'g', ...Array(17).fill(B)].join('')
+  const words = ['cat', 'dog']
+  check(Wend.judgePath(grid, words, [], [0, 1, 2]).kind === 'found', 'CAT not accepted')
+  check(Wend.judgePath(grid, words, [], [0, 1]).kind === 'none', 'partial word accepted')
+  check(Wend.pathIsOnTrack(grid, words, [], [6, 12]), 'DO… should be on track')
+  check(!Wend.pathIsOnTrack(grid, words, [], [1, 0]), 'AC… should not be on track')
+  check(Wend.shareGrid(words, { dog: 2 }) === '🟩🟨', `share grid wrong: ${Wend.shareGrid(words, { dog: 2 })}`)
 }
-for (const word of WEND_SHORT) {
-  if (word.length < 3 || word.length > 4 || !/^[a-z]+$/.test(word)) check(false, `bad Wend short word "${word}"`)
+
+for (const theme of THEMES) {
+  for (const word of theme.words) {
+    if (!/^[a-z]+$/.test(word) || word.length < Wend.MIN_WORD || word.length > Wend.MAX_WORD) {
+      check(false, `${theme.name}: bad word "${word}"`)
+    }
+    if (theme.words.some((other) => other !== word && other.startsWith(word))) {
+      check(false, `${theme.name}: "${word}" is the start of another word`)
+    }
+  }
+  check(new Set(theme.words).size === theme.words.length, `${theme.name}: duplicate words`)
+  check(theme.words.length >= 7, `${theme.name}: only ${theme.words.length} words`)
 }
-check(new Set(WEND_TARGETS).size === WEND_TARGETS.length, 'duplicate Wend targets')
-check(new Set(WEND_SHORT).size === WEND_SHORT.length, 'duplicate Wend short words')
+check(THEMES.length >= 50, `only ${THEMES.length} Wend themes`)
 
 /* ----------------------------------------------------------------- done */
 

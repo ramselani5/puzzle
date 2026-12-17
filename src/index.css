@@ -451,10 +451,9 @@ button {
   --board-max: calc(100dvh - 400px);
 }
 
-/* Wend's board is a short strip rather than a square, so it is limited by
-   width alone. */
+/* Wend has its word list under the board, so leave room for it. */
 .app[data-game='wend'] {
-  --board-max: 420px;
+  --board-max: calc(100dvh - 330px);
 }
 
 /* Brief "Not in word list" style messages, floated over the board. */
@@ -968,115 +967,140 @@ button {
 
 /* -------------------------------------------------------------------- Wend */
 
-.wend-answer {
+.wend-theme {
   display: flex;
-  gap: 7px;
+  align-items: baseline;
   justify-content: center;
-  margin-bottom: 4px;
-  min-height: 58px;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 1.05rem;
 }
 
-.wend-answer.shake { animation: shake 0.42s; }
-
-.wend-slot {
-  display: grid;
-  place-items: center;
-  flex: 1 1 0;
-  max-width: 54px;
-  aspect-ratio: 46 / 54;
-  border-radius: 9px;
-  border: 2px dashed var(--border);
-  background: var(--surface);
-  font-size: clamp(1.1rem, 6.5cqw, 1.5rem);
-  font-weight: 800;
-  text-transform: uppercase;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.wend-slot.filled.solved {
-  border-color: var(--good);
-  background: var(--good);
-  color: #fff;
-}
-
-.wend-slot.flag-good { box-shadow: 0 0 0 3px var(--good); }
-.wend-slot.flag-bad { box-shadow: 0 0 0 3px var(--bad); }
-.wend-slot.flag-hint { animation: pulse 1s ease-in-out 2; }
-
-.wend-slot.filled {
-  border-style: solid;
-  border-color: var(--tile, var(--accent));
-  background: color-mix(in srgb, var(--tile, var(--accent)) 14%, var(--surface));
-}
-
-.wend-slot.revealed {
-  border-style: solid;
-  border-color: var(--good);
-  color: var(--good);
-}
-
-.wend-rack {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  justify-content: center;
-  margin: 18px 0 4px;
-}
-
-.wend-letter {
-  display: grid;
-  place-items: center;
-  width: min(58px, calc((100cqw - 45px) / 6));
+.wend-board {
+  position: relative;
+  width: 100%;
   aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  font-size: 1.35rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  transition: transform 0.12s ease, background 0.12s ease;
 }
 
-.wend-letter:hover:not(:disabled) { background: var(--surface-2); }
-.wend-letter:active:not(:disabled) { transform: scale(0.94); }
+.wend-board.shake { animation: shake 0.42s; }
 
-.wend-letter.used {
-  opacity: 0.3;
-  cursor: default;
+.wend-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.found-head {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 18px;
-  font-size: 0.86rem;
-  font-weight: 700;
+.wend-cell {
+  fill: var(--surface);
+  stroke: var(--hairline);
+  stroke-width: 1;
 }
 
-.found-list {
-  display: flex;
-  flex-wrap: wrap;
+.wend-cell.grey { fill: color-mix(in srgb, var(--text) 30%, var(--surface)); }
+
+.wend-path {
+  fill: none;
+  stroke-width: 76;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wend-path.live {
+  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.wend-dot.live { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+.wend-hint {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-dasharray: 10 7;
+}
+
+.wend-hint.start { animation: pulse 1s ease-in-out 3; }
+
+.wend-border {
+  stroke: var(--line);
+  stroke-width: 6;
+  stroke-linecap: square;
+}
+
+.wend-frame {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 10;
+}
+
+.wend-letter-text {
+  fill: var(--text);
+  font-size: 46px;
+  font-weight: 750;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.wend-letter-text.on-path { fill: #1b1b1b; }
+
+.wend-tick circle {
+  fill: #fff;
+  stroke-width: 4;
+}
+
+.wend-tick path {
+  fill: none;
+  stroke: #2f7d4f;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wend-words {
+  display: grid;
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
-.found-word {
-  padding: 5px 10px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--good) 16%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--good) 40%, transparent);
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-transform: lowercase;
+.wend-word-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.found-word.target {
-  background: var(--good);
-  border-color: var(--good);
-  color: #fff;
+.wend-tile {
+  display: grid;
+  place-items: center;
+  width: min(34px, calc((100% - 60px) / 10));
+  min-width: 24px;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  font-size: 0.95rem;
+  font-weight: 750;
+  text-transform: uppercase;
 }
 
+.wend-tile.done {
+  border-color: transparent;
+  color: #1b1b1b;
+}
+
+.wend-tile.hinted {
+  border-style: dashed;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.wend-check {
+  margin-left: 8px;
+  color: var(--good);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
 /* ---------------------------------------------------------------- Pinpoint */
 
 .clue-list {

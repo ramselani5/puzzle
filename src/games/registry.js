@@ -82,7 +82,7 @@ export const GAMES = [
     name: 'Wend',
     emoji: '🧩',
     accent: '#14b8a6',
-    tagline: 'Unscramble six letters into one word.',
+    tagline: 'Trace the themed words that wind through the grid.',
     status: 'live',
     Component: Wend,
     generate: generateWend,

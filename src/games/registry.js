@@ -1,4 +1,4 @@
-// The six games. Anything the shell needs to know about a game lives here, so
+// The games. Anything the shell needs to know about a game lives here, so
 // adding a game means adding one entry plus its folder.
 
 import { generate as generateQueens } from './queens/logic.js'
@@ -13,6 +13,8 @@ import { generate as generatePinpoint } from './pinpoint/logic.js'
 import Pinpoint from './pinpoint/Pinpoint.jsx'
 import { generate as generateWordHunt } from './wordhunt/logic.js'
 import WordHunt from './wordhunt/WordHunt.jsx'
+import { generate as generateWend } from './wend/logic.js'
+import Wend from './wend/Wend.jsx'
 
 export const GAMES = [
   {
@@ -74,6 +76,16 @@ export const GAMES = [
     status: 'live',
     Component: WordHunt,
     generate: generateWordHunt,
+  },
+  {
+    id: 'wend',
+    name: 'Wend',
+    emoji: '🧩',
+    accent: '#14b8a6',
+    tagline: 'Unscramble six letters into one word.',
+    status: 'live',
+    Component: Wend,
+    generate: generateWend,
   },
 ]
 

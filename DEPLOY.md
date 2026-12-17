@@ -147,7 +147,7 @@ node -e "const p=require('./puzzles.json');console.table(p.map(r=>({game:r.game,
 ## Keeping it healthy
 
 ```bash
-npm test          # 238 checks across all six engines
+npm test          # 402 checks across all seven engines
 npm run check     # validates the word and category data
 ```
 

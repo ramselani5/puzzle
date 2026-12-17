@@ -1,6 +1,6 @@
 # Daily Six
 
-Six daily puzzle games in the spirit of LinkedIn's, built to play with friends.
+Seven daily puzzle games in the spirit of LinkedIn's, built to play with friends.
 One new set of puzzles every day, the same for everyone, with a shared
 leaderboard and a spoiler-free result you can paste into a group chat.
 
@@ -12,6 +12,7 @@ leaderboard and a spoiler-free result you can paste into a group chat.
 | 🔢 Mini Sudoku | 6×6, no repeats in any row, column or 2×3 box. |
 | 🎯 Pinpoint | Guess the category from as few clues as possible. |
 | 🔤 Word Hunt | Find the hidden word in six tries. |
+| 🧩 Wend | Unscramble six letters into one word; shorter words count as bonus finds. |
 
 ## Running it
 
@@ -19,7 +20,7 @@ leaderboard and a spoiler-free result you can paste into a group chat.
 npm install
 npm run dev          # http://localhost:5173
 npm run build        # production build into dist/
-npm test             # 238 checks across all six game engines
+npm test             # 402 checks across all seven game engines
 npm run check        # validate the word and category data
 ```
 
@@ -60,6 +61,10 @@ distribution — in two cases the measurement overturned the obvious design:
   one is the `-IGHT` trap, and it is why `think`, `trick` and `folly` rate hard
   while `uncle` and `earth` rate easy. Bands are the measured quintiles of the
   answer list.
+- **Wend** — scored on what hides an anagram: how many distinct letters there
+  are to arrange, whether the word has a familiar start or ending (-ER, -LY,
+  -ING, RE-) to anchor on, an unusual vowel count, and awkward letters. Bands
+  are the quintiles of the target list, computed when the module loads.
 - **Pinpoint** — hand-assigned, and the only honest option: no program can tell
   you how obvious `Pomelo → Yuzu → Kumquat` is.
 
@@ -145,3 +150,6 @@ browser or a test framework.
   Add your own freely; `npm run check` verifies every category accepts its own
   name and the phrasings players actually type ("clouds", "types of cloud") and
   rejects nonsense.
+- src/games/wend/words.js holds 619 six-letter targets and 1,421 three- and
+  four-letter bonus words; five-letter bonus words reuse Word Hunt's answer
+  list. All curated, so a bonus find is always a word a friend would know.

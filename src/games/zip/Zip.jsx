@@ -86,7 +86,14 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
               />
             ))}
 
-            {drawn.length > 1 && <polyline className="zip-path" points={points} />}
+            {/* A wide translucent halo under a solid core, so the route reads
+                clearly at a glance without hiding the numbers it passes. */}
+            {drawn.length > 1 && (
+              <>
+                <polyline className="zip-path" points={points} />
+                <polyline className="zip-path core" points={points} />
+              </>
+            )}
 
             {walls.map(([a, b], i) => {
               const low = Math.min(a, b)
@@ -123,14 +130,21 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
           disabled={drawn.length <= 1 || solved}
           onClick={() => setDrawn((d) => d.slice(0, -1))}
         >
-          ↶ Back
+          <span className="glyph" aria-hidden="true">↶</span>
+          Back
         </button>
         <button className="btn" disabled={drawn.length <= 1 || solved} onClick={() => setDrawn([start])}>
+          <span className="glyph" aria-hidden="true">⟲</span>
           Clear
         </button>
-        <span className="btn ghost" style={{ cursor: 'default' }}>
-          {drawn.length}/{rows * cols} filled · {reachedNumbers}/{maxNumber} dots
-        </span>
+        <button className="btn ghost" style={{ cursor: 'default' }} disabled>
+          <span className="glyph" aria-hidden="true">◱</span>
+          {drawn.length}/{rows * cols}
+        </button>
+        <button className="btn ghost" style={{ cursor: 'default' }} disabled>
+          <span className="glyph" aria-hidden="true">◉</span>
+          {reachedNumbers}/{maxNumber}
+        </button>
       </div>
 
       <div className="rules">

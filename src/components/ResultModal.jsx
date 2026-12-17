@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
+import Modal from './Modal.jsx'
 import { formatDuration, puzzleNumber, msUntilTomorrow } from '../lib/date.js'
 import { DIFFICULTY_LABELS } from '../lib/puzzles.js'
 import { getStats, getPlayerName } from '../lib/storage.js'
-import { fetchLeaderboard, isConfigured, submitScore } from '../lib/supabase.js'
+import { isConfigured, submitScore } from '../lib/supabase.js'
 import NamePrompt from './NamePrompt.jsx'
 
 /**
  * Spoiler-free result, in the Wordle tradition: times and emoji, never
- * answers. Games that have a grid worth showing (Word Hunt's greens and
- * yellows, Pinpoint's clue count) pass it in as `share`.
+ * answers. Games with a grid worth showing pass it in as `share`.
  */
 function shareText(game, date, timeMs, difficulty, won, share) {
   const pips = '●'.repeat(difficulty) + '○'.repeat(5 - difficulty)
@@ -32,6 +32,7 @@ export default function ResultModal({
   stats,
   onClose,
   onPlayAnother,
+  onShowLeaderboard,
 }) {
   const [copied, setCopied] = useState(false)
   const [askName, setAskName] = useState(false)
@@ -49,19 +50,38 @@ export default function ResultModal({
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      /* user dismissed the share sheet */
+      /* the share sheet was dismissed */
     }
   }
 
-  return (
-    <div className="scrim" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>{won ? (isDaily ? 'Solved it' : 'Nice one') : 'So close'}</h3>
-        <p className="muted small" style={{ margin: 0 }}>
-          {game.name} {isDaily ? `#${puzzleNumber(date)}` : 'practice'} · {DIFFICULTY_LABELS[difficulty]}
-          {won ? ` · ${formatDuration(timeMs)}` : ''}
-        </p>
+  const subtitle = `${game.name} ${isDaily ? `#${puzzleNumber(date)}` : 'practice'} · ${
+    DIFFICULTY_LABELS[difficulty]
+  }${won ? ` · ${formatDuration(timeMs)}` : ''}`
 
+  return (
+    <>
+      <Modal
+        title={won ? (isDaily ? 'Solved it' : 'Nice one') : 'So close'}
+        subtitle={subtitle}
+        onClose={onClose}
+        footer={
+          <>
+            <div className="row">
+              <button className="btn primary" onClick={doShare} style={{ flex: 1 }}>
+                {copied ? 'Copied ✓' : 'Share result'}
+              </button>
+              <button className="btn" onClick={onPlayAnother} style={{ flex: 1 }}>
+                Play another
+              </button>
+            </div>
+            {onShowLeaderboard && (
+              <button className="btn wide" onClick={onShowLeaderboard}>
+                🏆 Leaderboard
+              </button>
+            )}
+          </>
+        }
+      >
         {share && <pre className="share-grid">{share}</pre>}
 
         {isDaily && (
@@ -86,42 +106,28 @@ export default function ResultModal({
         )}
 
         {isDaily && !player && isConfigured && (
-          <button className="notice" style={{ width: '100%', textAlign: 'left' }} onClick={() => setAskName(true)}>
-            Add your name to put this on the shared board →
+          <button className="btn wide" onClick={() => setAskName(true)}>
+            Add your name to the shared board →
           </button>
         )}
 
-        {isDaily && <GameLeaderboard game={game} date={date} player={player} />}
-
-        <div className="row" style={{ marginTop: 16 }}>
-          <button className="btn primary" onClick={doShare} style={{ flex: 1 }}>
-            {copied ? 'Copied ✓' : 'Share result'}
-          </button>
-          <button className="btn" onClick={onPlayAnother}>
-            Play another
-          </button>
-        </div>
         {isDaily && <NextIn />}
+      </Modal>
 
-        <div className="row" style={{ marginTop: 10, justifyContent: 'center' }}>
-          <button className="btn ghost" onClick={onClose}>
-            Back to board
-          </button>
-        </div>
-
-        {askName && (
-          <NamePrompt
-            reason="Your name appears next to your times on the shared board."
-            onClose={() => setAskName(false)}
-            onSave={(value) => {
-              setPlayer(value)
-              setAskName(false)
+      {askName && (
+        <NamePrompt
+          reason="Your name appears next to your times on the shared board."
+          onClose={() => setAskName(false)}
+          onSave={(value) => {
+            setPlayer(value)
+            setAskName(false)
+            if (won) {
               submitScore(game.id, date, { player: value, timeMs, mistakes: 0, won: true }).catch(() => {})
-            }}
-          />
-        )}
-      </div>
-    </div>
+            }
+          }}
+        />
+      )}
+    </>
   )
 }
 
@@ -132,48 +138,8 @@ function NextIn() {
     return () => clearInterval(id)
   }, [])
   return (
-    <p className="muted small" style={{ textAlign: 'center', margin: '12px 0 0' }}>
+    <p className="muted small center" style={{ margin: '14px 0 0' }}>
       Next puzzle in {formatDuration(ms)}
     </p>
-  )
-}
-
-function GameLeaderboard({ game, date, player }) {
-  const [rows, setRows] = useState(null)
-
-  useEffect(() => {
-    if (!isConfigured) return
-    let cancelled = false
-    fetchLeaderboard(game.id, date).then((data) => {
-      if (!cancelled) setRows(data ?? [])
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [game.id, date])
-
-  if (!isConfigured || !rows?.length) return null
-
-  return (
-    <div style={{ marginTop: 16 }}>
-      <table className="board-table">
-        <thead>
-          <tr>
-            <th className="rank" />
-            <th>Today&apos;s {game.name}</th>
-            <th style={{ textAlign: 'right' }}>Time</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.slice(0, 10).map((row, i) => (
-            <tr key={`${row.player}-${i}`} className={row.player === player ? 'me' : ''}>
-              <td className="rank">{i + 1}</td>
-              <td>{row.player}</td>
-              <td style={{ textAlign: 'right' }}>{row.won ? formatDuration(row.time_ms) : '–'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   )
 }

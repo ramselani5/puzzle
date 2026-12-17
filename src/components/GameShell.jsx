@@ -14,6 +14,9 @@ import {
 } from '../lib/storage.js'
 import { submitScore } from '../lib/supabase.js'
 import ResultModal from './ResultModal.jsx'
+import LeaderboardModal from './LeaderboardModal.jsx'
+import Modal from './Modal.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 
 /**
  * Everything that is the same for every game: fetching the day's puzzle,
@@ -29,15 +32,16 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
   const [error, setError] = useState(null)
   const [status, setStatus] = useState('loading') // loading | playing | done
   const [outcome, setOutcome] = useState(null) // 'won' | 'lost'
-  const [share, setShare] = useState(null) // optional per-game result grid
+  const [share, setShare] = useState(null)
   const [elapsed, setElapsed] = useState(0)
   const [showResult, setShowResult] = useState(false)
+  const [showBoard, setShowBoard] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [stats, setStats] = useState(null)
   const [practiceSeed, setPracticeSeed] = useState(0)
   const [difficulty, setDifficulty] = useState(requestedDifficulty ?? difficultyForDate(date))
 
   const startedAt = useRef(null)
-  const frozenAt = useRef(null)
 
   /* ------------------------------------------------------------ loading */
 
@@ -49,15 +53,13 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
 
     const load = async () => {
       try {
-        const next = isDaily
-          ? await getDailyPuzzle(game, date)
-          : getPracticePuzzle(game, difficulty)
+        const next = isDaily ? await getDailyPuzzle(game, date) : getPracticePuzzle(game, difficulty)
         if (cancelled) return
 
         setPuzzle(next)
 
         // A daily already finished today is shown as a finished board, not
-        // handed back for a second (faster) run at the clock.
+        // handed back for a second run at the clock.
         if (isDaily && isDailyDone(game.id, date)) {
           const prior = getDailyResult(game.id, date)
           setElapsed(prior?.timeMs ?? 0)
@@ -68,6 +70,8 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
         } else {
           startedAt.current = Date.now()
           setElapsed(0)
+          setOutcome(null)
+          setShare(null)
           setStatus('playing')
         }
       } catch (err) {
@@ -85,24 +89,16 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
 
   useEffect(() => {
     if (status !== 'playing') return
-    const id = setInterval(() => {
-      setElapsed(Date.now() - startedAt.current)
-    }, 250)
+    const id = setInterval(() => setElapsed(Date.now() - startedAt.current), 250)
     return () => clearInterval(id)
   }, [status])
 
   /* ---------------------------------------------------------- finishing */
 
-  /**
-   * Finish a round. Games that cannot be lost (the grid puzzles) only ever
-   * call onWin; Word Hunt and Pinpoint can run out of attempts, so they report
-   * a loss, which breaks the streak but still counts as played.
-   */
   const finish = useCallback(
     (won, detail = {}) => {
       if (status !== 'playing') return
-      frozenAt.current = Date.now() - startedAt.current
-      const timeMs = frozenAt.current
+      const timeMs = Date.now() - startedAt.current
 
       setElapsed(timeMs)
       setOutcome(won ? 'won' : 'lost')
@@ -158,29 +154,34 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
   const shown = puzzle?.difficulty ?? difficulty
 
   return (
-    <div className="app" style={{ '--tile': game.accent }}>
+    <div className="app" data-game={game.id} style={{ '--tile': game.accent }}>
       <div className="topbar">
-        <button className="icon-btn" onClick={goHome} aria-label="Back to all games">
-          ←
-        </button>
-        <h1>
-          {game.name}{' '}
-          <span className="muted small" style={{ fontWeight: 500 }}>
-            {isDaily ? `#${puzzleNumber(date)}` : 'practice'}
-          </span>
-        </h1>
+        <div className="slot start">
+          <button className="icon-btn" onClick={goHome} aria-label="Back to all games">
+            ←
+          </button>
+        </div>
+        <div className="title">
+          <h1>{game.name}</h1>
+          <span className="sub">{isDaily ? `No. ${puzzleNumber(date)}` : 'Practice'}</span>
+        </div>
+        <div className="slot">
+          <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label="Settings" title="Settings">
+            ⚙
+          </button>
+        </div>
       </div>
 
       <div className="hud">
         <span className="small muted">
           {DIFFICULTY_LABELS[shown] ?? '—'}
-          <span className="difficulty" style={{ display: 'inline-flex', marginLeft: 7, verticalAlign: 'middle' }}>
+          <span className="difficulty" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((n) => (
               <i key={n} className={`pip ${n <= shown ? 'on' : ''}`} />
             ))}
           </span>
         </span>
-        <strong>{formatDuration(elapsed)}</strong>
+        <span className="clock">{formatDuration(elapsed)}</span>
       </div>
 
       {error && <div className="notice">{error}</div>}
@@ -199,18 +200,35 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
       )}
 
       {!isDaily && puzzle && (
-        <div className="toolbar">
-          {[1, 2, 3, 4, 5].map((d) => (
-            <button
-              key={d}
-              className={`btn ${d === difficulty ? 'primary' : 'ghost'}`}
-              onClick={() => setDifficulty(d)}
-            >
-              {DIFFICULTY_LABELS[d]}
-            </button>
-          ))}
-        </div>
+        <>
+          <p className="muted small center" style={{ margin: '16px 0 6px' }}>
+            Practice difficulty
+          </p>
+          <div className="segmented" role="group" aria-label="Practice difficulty">
+            {[1, 2, 3, 4, 5].map((d) => (
+              <button key={d} aria-pressed={d === difficulty} onClick={() => setDifficulty(d)}>
+                {DIFFICULTY_LABELS[d]}
+              </button>
+            ))}
+          </div>
+        </>
       )}
+
+      <div className="page-actions">
+        {status === 'done' && (
+          <div className="row">
+            <button className="btn" style={{ flex: 1 }} onClick={() => setShowResult(true)}>
+              Show result
+            </button>
+            <button className="btn primary" style={{ flex: 1 }} onClick={playAnother}>
+              Play another
+            </button>
+          </div>
+        )}
+        <button className="btn wide" onClick={() => setShowBoard(true)}>
+          🏆 Leaderboard
+        </button>
+      </div>
 
       {showResult && (
         <ResultModal
@@ -224,18 +242,25 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
           stats={stats}
           onClose={() => setShowResult(false)}
           onPlayAnother={playAnother}
+          onShowLeaderboard={() => {
+            setShowResult(false)
+            setShowBoard(true)
+          }}
         />
       )}
 
-      {status === 'done' && !showResult && (
-        <div className="toolbar">
-          <button className="btn" onClick={() => setShowResult(true)}>
-            Show result
-          </button>
-          <button className="btn primary" onClick={playAnother}>
-            Play another
-          </button>
-        </div>
+      {showBoard && <LeaderboardModal date={date} onClose={() => setShowBoard(false)} />}
+
+      {showSettings && (
+        <Modal title="Settings" onClose={() => setShowSettings(false)}>
+          <p className="muted small" style={{ margin: '10px 0 7px' }}>
+            Appearance
+          </p>
+          <ThemeToggle />
+          <p className="muted small" style={{ margin: '16px 0 0' }}>
+            Game options live on the board itself, under the puzzle.
+          </p>
+        </Modal>
       )}
     </div>
   )

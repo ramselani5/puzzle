@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Modal from './Modal.jsx'
 import { setPlayerName } from '../lib/storage.js'
 import { isConfigured } from '../lib/supabase.js'
 
@@ -17,35 +18,33 @@ export default function NamePrompt({ initial = '', onSave, onClose, reason }) {
   }
 
   return (
-    <div className="scrim" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>What should we call you?</h3>
-        <p className="muted small">
-          {reason ?? 'This is the name your friends see on the leaderboard. You can change it any time.'}
+    <Modal
+      title="What should we call you?"
+      subtitle={reason ?? 'This is the name your friends see on the leaderboard. You can change it any time.'}
+      onClose={onClose}
+      labelledBy="name-title"
+      footer={
+        <button className="btn wide primary" onClick={save} disabled={!value.trim()}>
+          Save
+        </button>
+      }
+    >
+      <input
+        className="field"
+        style={{ marginTop: 14 }}
+        value={value}
+        autoFocus
+        maxLength={20}
+        enterKeyHint="done"
+        placeholder="e.g. Devam"
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
+      />
+      {!isConfigured && (
+        <p className="notice" style={{ marginTop: 12 }}>
+          The shared leaderboard is not configured for this site, so scores stay on this device.
         </p>
-        <input
-          className="field"
-          value={value}
-          autoFocus
-          maxLength={20}
-          placeholder="e.g. Devam"
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && save()}
-        />
-        {!isConfigured && (
-          <p className="notice" style={{ marginTop: 12 }}>
-            The shared leaderboard is not configured yet, so scores stay on this device for now.
-          </p>
-        )}
-        <div className="row" style={{ marginTop: 16, justifyContent: 'flex-end' }}>
-          <button className="btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn primary" onClick={save} disabled={!value.trim()}>
-            Save
-          </button>
-        </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   )
 }

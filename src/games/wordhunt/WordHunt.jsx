@@ -128,22 +128,22 @@ export default function WordHunt({ puzzle, solved, outcome, savedState, onPersis
         {ROWS.map((row, i) => (
           <div key={i} className="key-row">
             {i === 2 && (
-              <button className="key wide" onClick={submit} disabled={finished || solved}>
+              <button className="key-util" onClick={submit} disabled={finished || solved}>
                 Enter
               </button>
             )}
             {[...row].map((letter) => (
               <button
                 key={letter}
-                className={`key letter ${keys[letter] ?? ''}`}
+                className={`key-letter ${keys[letter] ?? ''}`}
                 onClick={() => type(letter)}
                 disabled={finished || solved}
               >
-                {letter.toUpperCase()}
+                {letter}
               </button>
             ))}
             {i === 2 && (
-              <button className="key wide" onClick={backspace} disabled={finished || solved}>
+              <button className="key-util" onClick={backspace} disabled={finished || solved} aria-label="Backspace">
                 ⌫
               </button>
             )}
@@ -153,6 +153,7 @@ export default function WordHunt({ puzzle, solved, outcome, savedState, onPersis
 
       <div className="toolbar">
         <button className={`btn ${hardMode ? 'primary' : ''}`} onClick={toggleHardMode}>
+          <span className="glyph" aria-hidden="true">🎯</span>
           Hard mode {hardMode ? 'on' : 'off'}
         </button>
       </div>

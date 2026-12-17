@@ -1,4 +1,4 @@
-// Regression tests for all six game engines.
+// Regression tests for every game engine.
 //
 //   npm test
 //
@@ -16,6 +16,8 @@ import * as Word from '../src/games/wordhunt/logic.js'
 import * as Pinpoint from '../src/games/pinpoint/logic.js'
 import { ANSWERS } from '../src/games/wordhunt/answers.js'
 import { CATEGORIES } from '../src/games/pinpoint/categories.js'
+import * as Wend from '../src/games/wend/logic.js'
+import { TARGETS as WEND_TARGETS, SHORT as WEND_SHORT } from '../src/games/wend/words.js'
 
 let failures = 0
 let checks = 0
@@ -197,6 +199,38 @@ check(Pinpoint.scoreFor(1) === 5 && Pinpoint.scoreFor(5) === 1, 'scoring curve i
 check(Pinpoint.shareGrid(2, true) === '🟥🟩⬜⬜⬜', `share grid wrong: ${Pinpoint.shareGrid(2, true)}`)
 check(Pinpoint.shareGrid(5, false) === '🟥🟥🟥🟥🟥', `lost share grid wrong: ${Pinpoint.shareGrid(5, false)}`)
 check(CATEGORIES.length >= 50, `only ${CATEGORIES.length} categories`)
+
+/* ------------------------------------------------------------------ Wend */
+
+section('Wend')
+for (let d = 1; d <= 5; d++) {
+  for (let s = 0; s < 6; s++) {
+    const puzzle = Wend.generate(makeRng(`test:wend:${d}:${s}`), d)
+    const target = Wend.revealAnswer(puzzle)
+    check(puzzle.difficulty === d, `d${d}: generated difficulty ${puzzle.difficulty}`)
+    check(puzzle.rack.length === 6, `d${d}: rack has ${puzzle.rack.length} letters`)
+    check(eq([...puzzle.rack].sort(), [...target].sort()), `d${d}: rack is not an anagram of ${target}`)
+    check(!Wend.isWinningWord(puzzle.rack.join(''), target), `d${d}: rack already spells the answer`)
+    check(puzzle.bonusTotal >= 1, `d${d}: ${target} offers no bonus words`)
+  }
+}
+const wendSizes = Wend.poolSizes()
+for (let d = 1; d <= 5; d++) check(wendSizes[d] >= 40, `Wend level ${d} has only ${wendSizes[d]} words`)
+check(Wend.canSpell('ten', [...'listen']) && !Wend.canSpell('tent', [...'listen']), 'canSpell ignores tile counts')
+check(Wend.isWinningWord('silent', 'listen'), 'an anagram that is a real word should win')
+check(Wend.judge('lis', 'listen', []).kind === 'unknown', 'nonsense accepted')
+check(Wend.judge('ten', 'listen', []).kind === 'bonus', 'bonus word refused')
+check(Wend.judge('ten', 'listen', ['ten']).kind === 'repeat', 'repeat counted twice')
+check(Wend.judge('to', 'listen', []).kind === 'short', 'two-letter word accepted')
+check(Wend.shareGrid(2, 3, true) === '🟨🟨🟩🟩🟩🟩\n3 bonus', `share grid wrong: ${Wend.shareGrid(2, 3, true)}`)
+for (const word of WEND_TARGETS) {
+  if (word.length !== 6 || !/^[a-z]+$/.test(word)) check(false, `bad Wend target "${word}"`)
+}
+for (const word of WEND_SHORT) {
+  if (word.length < 3 || word.length > 4 || !/^[a-z]+$/.test(word)) check(false, `bad Wend short word "${word}"`)
+}
+check(new Set(WEND_TARGETS).size === WEND_TARGETS.length, 'duplicate Wend targets')
+check(new Set(WEND_SHORT).size === WEND_SHORT.length, 'duplicate Wend short words')
 
 /* ----------------------------------------------------------------- done */
 

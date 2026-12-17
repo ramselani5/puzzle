@@ -55,15 +55,29 @@ export default function Pinpoint({ puzzle, solved, savedState, onPersist, onWin,
               attempt(guess)
             }}
           >
+            {/* enterKeyHint makes a phone keyboard show "Go" instead of a
+                newline key, and the explicit Enter handler covers keyboards
+                that do not submit the form on their own. */}
             <input
               className="field"
               value={guess}
               placeholder="What links these?"
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck="false"
+              enterKeyHint="go"
               onChange={(e) => setGuess(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  attempt(guess)
+                }
+              }}
             />
             <div className="toolbar">
               <button className="btn primary" type="submit" disabled={!guess.trim()}>
+                <span className="glyph" aria-hidden="true">↵</span>
                 Guess
               </button>
               <button
@@ -75,10 +89,12 @@ export default function Pinpoint({ puzzle, solved, savedState, onPersist, onWin,
                 }}
                 disabled={revealed >= MAX_CLUES}
               >
+                <span className="glyph" aria-hidden="true">⤼</span>
                 Skip a clue
               </button>
-              <button className="btn ghost" type="button" onClick={() => setShowOptions((s) => !s)}>
-                {showOptions ? 'Hide choices' : 'Stuck?'}
+              <button className="btn" type="button" onClick={() => setShowOptions((s) => !s)}>
+                <span className="glyph" aria-hidden="true">💡</span>
+                {showOptions ? 'Hide' : 'Stuck?'}
               </button>
             </div>
           </form>

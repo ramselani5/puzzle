@@ -76,7 +76,6 @@ export function findConflicts(puzzle, values) {
   const bad = new Set()
 
   for (const cells of LINES) {
-    const filled = cells.filter((i) => values[i])
     for (const v of [SUN, MOON]) {
       const of = cells.filter((i) => values[i] === v)
       if (of.length > SIZE / 2) of.forEach((i) => bad.add(i))
@@ -89,7 +88,6 @@ export function findConflicts(puzzle, values) {
         bad.add(c)
       }
     }
-    void filled
   }
 
   for (const { a, b, eq } of puzzle.signs) {
@@ -170,7 +168,7 @@ export function countSolutions(puzzle, cap = 2) {
 
 /* ---------------------------------------------------- human-style solving */
 
-const RULES = { BASIC: 1, LINE: 2, CONTRADICTION: 3 }
+export const RULES = { BASIC: 1, LINE: 2, CONTRADICTION: 3 }
 
 /**
  * Solve with human techniques only, reporting which were needed:

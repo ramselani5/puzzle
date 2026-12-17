@@ -45,7 +45,9 @@ export function setPlayerName(name) {
 /* -------------------------------------------------------------- settings */
 
 const DEFAULT_SETTINGS = {
-  autoMark: true,
+  // Off by default: auto-placing X's does a chunk of the deduction for you, so
+  // it should be something a player opts into rather than switches off.
+  autoMark: false,
   showTimer: true,
   hardMode: false,
 }

@@ -137,8 +137,6 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
     return () => window.removeEventListener('keydown', onKey)
   }, [enter, erase, selected])
 
-  const selectedDigit = selected != null ? grid[selected] : 0
-
   return (
     <>
       <div className="board-wrap">
@@ -146,18 +144,12 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
           {grid.map((value, i) => {
             const r = Math.floor(i / SIZE)
             const c = i % SIZE
-            const isPeer =
-              selected != null &&
-              selected !== i &&
-              (Math.floor(selected / SIZE) === r || selected % SIZE === c || boxOf(selected) === boxOf(i))
 
             const classes = [
               'sudoku-cell',
               givens[i] ? 'given' : '',
               selected === i ? 'selected' : '',
-              isPeer ? 'peer' : '',
               conflicts.has(i) ? 'conflict' : '',
-              value && value === selectedDigit && selected !== i ? 'match' : '',
               settled.has(i) ? 'settled' : '',
               r % BOX_ROWS === 0 && r > 0 ? 'box-top' : '',
               c % BOX_COLS === 0 && c > 0 ? 'box-left' : '',

@@ -15,6 +15,7 @@ import {
 import { submitScore } from '../lib/supabase.js'
 import ResultModal from './ResultModal.jsx'
 import LeaderboardModal from './LeaderboardModal.jsx'
+import Icon from './Icon.jsx'
 import Modal from './Modal.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 
@@ -158,7 +159,7 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
       <div className="topbar">
         <div className="slot start">
           <button className="icon-btn" onClick={goHome} aria-label="Back to all games">
-            ←
+            <Icon name="back" />
           </button>
         </div>
         <div className="title">
@@ -167,7 +168,7 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
         </div>
         <div className="slot">
           <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label="Settings" title="Settings">
-            ⚙
+            <Icon name="settings" />
           </button>
         </div>
       </div>
@@ -226,7 +227,8 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
           </div>
         )}
         <button className="btn wide" onClick={() => setShowBoard(true)}>
-          🏆 Leaderboard
+          <Icon name="board" />
+          Leaderboard
         </button>
       </div>
 

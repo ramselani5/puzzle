@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { findConflicts, isSolved, shadowOf, idx } from './logic.js'
 import { getSettings, setSetting } from '../../lib/storage.js'
+import { Tool, HintNote, Rules } from '../../components/BoardParts.jsx'
+import Icon, { Crown } from '../../components/Icon.jsx'
 import { useHint, flagClass, hintLabel } from '../../lib/useHint.js'
 
 // Region colours: light enough that a dark crown and a dark X both read on
@@ -73,7 +75,7 @@ export default function Queens({ puzzle, solved, savedState, onPersist, onWin })
   }
 
   /**
-   * Check the board one crown at a time, the way LinkedIn's hint does: call
+   * Check the board one crown at a time: call
    * out a wrong placement first, and only once everything on the board is
    * right point at the region that can be solved next. It never fills a cell
    * in for you.
@@ -136,7 +138,7 @@ export default function Queens({ puzzle, solved, savedState, onPersist, onWin })
   return (
     <>
       <div className="board-wrap">
-        <div className="queens-grid" style={{ gridTemplateColumns: `repeat(${n}, 1fr)`, '--n': n }}>
+        <div className="queens-grid" style={{ '--n': n }}>
           {cells.map((value, i) => {
             const r = Math.floor(i / n)
             const c = i % n
@@ -146,53 +148,33 @@ export default function Queens({ puzzle, solved, savedState, onPersist, onWin })
                 key={i}
                 className={`queens-cell ${conflicts.has(i) ? 'conflict' : ''} ${flagClass(hint.flagged, i)}`}
                 style={{ '--cell': PALETTE[g % PALETTE.length] }}
-                data-top={r === 0 || regions[i - n] !== g ? 1 : 0}
-                data-left={c === 0 || regions[i - 1] !== g ? 1 : 0}
+                data-top={r === 0 ? undefined : regions[i - n] !== g ? 1 : 0}
+                data-left={c === 0 ? undefined : regions[i - 1] !== g ? 1 : 0}
                 onClick={() => cycle(i)}
-                aria-label={`Row ${r + 1} column ${c + 1}`}
+                aria-label={`Row ${r + 1} column ${c + 1}${value === CROWN ? ', crown' : value === MARK ? ', crossed out' : ', empty'}`}
               >
-                {value === CROWN ? '👑' : value === MARK ? <span className="mark">✕</span> : ''}
+                {value === CROWN ? <Crown /> : value === MARK ? <span className="mark"><Icon name="cross" /></span> : null}
               </button>
             )
           })}
         </div>
       </div>
 
-      {hint.message && (
-        <div className={`banner ${hint.message.tone === 'bad' ? 'bad' : hint.message.tone === 'good' ? 'good' : ''}`}>
-          <span aria-hidden="true">{hint.message.tone === 'bad' ? '⚠️' : '💡'}</span>
-          <span>{hint.message.text}</span>
-        </div>
-      )}
-
       <div className="toolbar">
-        <button className="btn" onClick={undo} disabled={!history.length || solved}>
-          <span className="glyph" aria-hidden="true">↶</span>
-          Undo
-        </button>
-        <button className="btn" onClick={giveHint} disabled={solved || !hint.ready}>
-          <span className="glyph" aria-hidden="true">💡</span>
-          {hintLabel(hint.cooling)}
-        </button>
-        <button className="btn" onClick={clear} disabled={solved}>
-          <span className="glyph" aria-hidden="true">⟲</span>
-          Clear
-        </button>
-        <button className={`btn ${autoMark ? 'primary' : ''}`} onClick={toggleAutoMark}>
-          <span className="glyph" aria-hidden="true">✕</span>
-          Auto-X {autoMark ? 'on' : 'off'}
-        </button>
+        <Tool icon="undo" onClick={undo} disabled={!history.length || solved}>Undo</Tool>
+        <Tool icon="hint" onClick={giveHint} disabled={solved || !hint.ready}>{hintLabel(hint.cooling)}</Tool>
+        <Tool icon="clear" onClick={clear} disabled={solved}>Clear</Tool>
+        <Tool icon="cross" on={autoMark} onClick={toggleAutoMark}>Auto-X</Tool>
       </div>
 
-      <div className="rules">
-        <strong>How to play</strong>
-        <ul>
-          <li>Place one 👑 in every row, every column and every colour.</li>
-          <li>No two crowns may touch — not even diagonally.</li>
-          <li>Tap once for ✕, again for 👑, again to clear.</li>
-          <li>Auto-X marks the squares each crown rules out. It is off by default.</li>
-        </ul>
-      </div>
+      <HintNote message={hint.message} />
+
+      <Rules>
+        <li>Place one crown in every row, every column and every colour.</li>
+        <li>No two crowns may touch, not even diagonally.</li>
+        <li>Tap once for a cross, again for a crown, again to clear.</li>
+        <li>Auto-X crosses out the squares each crown rules out. It is off by default.</li>
+      </Rules>
     </>
   )
 }

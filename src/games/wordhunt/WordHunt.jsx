@@ -9,6 +9,8 @@ import {
   shareGrid,
   revealAnswer,
 } from './logic.js'
+import { Tool, Rules } from '../../components/BoardParts.jsx'
+import Icon from '../../components/Icon.jsx'
 import { getSettings, setSetting } from '../../lib/storage.js'
 
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
@@ -69,8 +71,13 @@ export default function WordHunt({ puzzle, solved, outcome, savedState, onPersis
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === 'Enter') submit()
+      if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.scrim')) return
+      if (e.key === 'Enter') {
+        // Otherwise Enter would also press whichever on-screen key was
+        // clicked last, typing a stray letter.
+        e.preventDefault()
+        submit()
+      }
       else if (e.key === 'Backspace') backspace()
       else if (/^[a-zA-Z]$/.test(e.key)) type(e.key.toLowerCase())
     }
@@ -144,7 +151,7 @@ export default function WordHunt({ puzzle, solved, outcome, savedState, onPersis
             ))}
             {i === 2 && (
               <button className="key-util" onClick={backspace} disabled={finished || solved} aria-label="Backspace">
-                ⌫
+                <Icon name="erase" />
               </button>
             )}
           </div>
@@ -152,20 +159,14 @@ export default function WordHunt({ puzzle, solved, outcome, savedState, onPersis
       </div>
 
       <div className="toolbar">
-        <button className={`btn ${hardMode ? 'primary' : ''}`} onClick={toggleHardMode}>
-          <span className="glyph" aria-hidden="true">🎯</span>
-          Hard mode {hardMode ? 'on' : 'off'}
-        </button>
+        <Tool icon={hardMode ? 'check' : 'cross'} on={hardMode} onClick={toggleHardMode}>Hard mode {hardMode ? 'on' : 'off'}</Tool>
       </div>
 
-      <div className="rules">
-        <strong style={{ color: 'var(--text)' }}>How to play</strong>
-        <ul>
-          <li>Guess the five-letter word in six tries.</li>
-          <li>🟩 right letter, right place. 🟨 right letter, wrong place.</li>
-          <li>Hard mode forces you to reuse every hint you have uncovered.</li>
-        </ul>
-      </div>
+      <Rules>
+        <li>Guess the five-letter word in six tries.</li>
+        <li>Green: right letter, right place. Yellow: right letter, wrong place.</li>
+        <li>Hard mode makes you reuse every hint you have uncovered.</li>
+      </Rules>
     </>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon, { GameIcon } from './Icon.jsx'
 import Modal from './Modal.jsx'
 import { fetchDayBoard, isConfigured } from '../lib/supabase.js'
 import { liveGames } from '../games/registry.js'
@@ -91,7 +92,7 @@ function Table({ rows, me }) {
             <th>Player</th>
             {games.map((g) => (
               <th key={g.id} title={g.name} style={{ textAlign: 'center' }}>
-                <span aria-hidden="true">{g.emoji}</span>
+                <GameIcon game={g} />
               </th>
             ))}
             <th style={{ textAlign: 'right' }}>Done</th>
@@ -107,7 +108,7 @@ function Table({ rows, me }) {
                   {entry.games[g.id] != null ? (
                     formatDuration(entry.games[g.id])
                   ) : g.id in entry.games ? (
-                    <span className="muted">✕</span>
+                    <span className="muted missed" aria-label="Not solved"><Icon name="cross" /></span>
                   ) : (
                     <span className="muted">–</span>
                   )}
@@ -121,7 +122,7 @@ function Table({ rows, me }) {
         </tbody>
       </table>
       <p className="muted small" style={{ marginTop: 10 }}>
-        Ranked by puzzles solved, then by total time. ✕ means played but not solved.
+        Ranked by puzzles solved, then by total time. A cross means played but not solved.
       </p>
     </div>
   )

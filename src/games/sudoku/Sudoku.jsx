@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SIZE, BOX_ROWS, BOX_COLS, UNITS, boxOf, findConflicts, isSolved } from './logic.js'
+import { Tool, Rules } from '../../components/BoardParts.jsx'
+import Icon from '../../components/Icon.jsx'
 
 const DIGITS = [1, 2, 3, 4, 5, 6]
 
+const correctUnits = (grid, solution) =>
+  new Set(UNITS.flatMap((cells, unit) => (cells.every((i) => grid[i] === solution[i]) ? [unit] : [])))
+
 export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin }) {
-  const { givens } = puzzle
+  const { givens, solution } = puzzle
   const [grid, setGrid] = useState(() => savedState?.grid ?? givens.slice())
   const [notes, setNotes] = useState(() => savedState?.notes ?? new Array(SIZE * SIZE).fill(0))
   const [selected, setSelected] = useState(null)
@@ -13,7 +18,10 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
   const [settled, setSettled] = useState(() => new Set())
 
   const conflicts = useMemo(() => findConflicts(grid), [grid])
-  const completedUnits = useRef(new Set())
+  // Units already right when the board opens are not news, so they start out
+  // as known rather than all flashing on load.
+  const completedUnits = useRef(null)
+  if (!completedUnits.current) completedUnits.current = correctUnits(grid, solution)
 
   useEffect(() => {
     if (!solved && isSolved(grid)) onWin()
@@ -23,26 +31,22 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
     onPersist?.({ grid, notes })
   }, [grid, notes, onPersist])
 
-  /**
-   * Flash a row, column or box the moment it is completed correctly — the
-   * small reward that tells you a section is locked in without having to
-   * check it yourself.
-   */
+  // Flash a row, column or box once it is finished and right. It is compared
+  // with the solution, not just checked for repeats: 1 to 6 in the wrong order
+  // has no repeats either, and praising that would be a lie.
   useEffect(() => {
-    const complete = new Set()
-    UNITS.forEach((cells, unit) => {
-      const values = cells.map((i) => grid[i])
-      if (values.every((v) => v > 0) && new Set(values).size === SIZE) complete.add(unit)
-    })
-
+    const complete = correctUnits(grid, solution)
     const fresh = [...complete].filter((unit) => !completedUnits.current.has(unit))
     completedUnits.current = complete
-    if (!fresh.length) return
+    if (!fresh.length) {
+      setSettled((s) => (s.size ? new Set() : s))
+      return
+    }
 
     setSettled(new Set(fresh.flatMap((unit) => UNITS[unit])))
     const id = setTimeout(() => setSettled(new Set()), 800)
     return () => clearTimeout(id)
-  }, [grid])
+  }, [grid, solution])
 
   const remaining = useMemo(() => {
     const left = {}
@@ -115,11 +119,12 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.scrim')) return
       if (e.key >= '1' && e.key <= String(SIZE)) enter(Number(e.key))
       else if (e.key === 'Backspace' || e.key === 'Delete') erase()
       else if (e.key.toLowerCase() === 'n') setNoteMode((n) => !n)
-      else if (selected != null) {
+      else if (selected != null && e.key.startsWith('Arrow')) {
+        e.preventDefault() // move the selection, not the page
         const r = Math.floor(selected / SIZE)
         const c = selected % SIZE
         if (e.key === 'ArrowUp' && r > 0) setSelected(selected - SIZE)
@@ -199,7 +204,7 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
         </div>
         <div className="pad-actions">
           <button className="key action" onClick={erase} disabled={solved}>
-            <span className="glyph" aria-hidden="true">⌫</span>
+            <Icon name="erase" />
             Erase
           </button>
           <button
@@ -207,28 +212,22 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
             onClick={() => setNoteMode((n) => !n)}
             aria-pressed={noteMode}
           >
-            <span className="glyph" aria-hidden="true">✎</span>
+            <Icon name="pencil" />
             Notes {noteMode ? 'on' : 'off'}
           </button>
         </div>
       </div>
 
       <div className="toolbar">
-        <button className="btn" onClick={undo} disabled={!history.length || solved}>
-          <span className="glyph" aria-hidden="true">↶</span>
-          Undo
-        </button>
+        <Tool icon="undo" onClick={undo} disabled={!history.length || solved}>Undo</Tool>
       </div>
 
-      <div className="rules">
-        <strong>How to play</strong>
-        <ul>
-          <li>Fill the grid with 1–6.</li>
-          <li>No repeats in any row, column, or outlined 2×3 box.</li>
-          <li>A row, column or box flashes green when you complete it correctly.</li>
-          <li>Notes pencils in small candidates. Keyboard: 1–6, N for notes, ⌫ to erase.</li>
-        </ul>
-      </div>
+      <Rules>
+        <li>Fill the grid with 1 to 6.</li>
+        <li>No repeats in any row, column or outlined 2×3 box.</li>
+        <li>A row, column or box flashes green when every number in it is right.</li>
+        <li>Notes pencils in small candidates. Keyboard: 1 to 6, N for notes, Backspace to erase.</li>
+      </Rules>
     </>
   )
 }

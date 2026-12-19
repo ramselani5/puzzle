@@ -1,36 +1,40 @@
 /* ==========================================================================
    Daily Six — design system
 
-   Light-first, like LinkedIn's own puzzles, with dark fully supported and a
-   manual override that beats the OS preference.
+   Plain on purpose: flat neutral page, one ink colour for controls, and colour
+   kept for the boards themselves. No decorative shadows, gradients or emoji.
 
-   The one rule that keeps boards on a phone: every glyph is sized from the
-   *board's* width (cqw) rather than the viewport (vw). A cell is 1/n of the
-   board, so its contents are too, and the board never overflows no matter how
-   narrow or short the screen is.
+   Two rules keep boards square and on screen:
+   - every glyph is sized from the *board's* width (cqw), never the viewport;
+   - every grid track is minmax(0, 1fr) in BOTH directions, so what is inside a
+     square can never stretch the row or column it sits in.
    ========================================================================== */
 
 :root {
-  --bg: #f4f6fb;
+  --bg: #f4f4f2;
   --surface: #ffffff;
-  --surface-2: #eef1f8;
-  --surface-3: #e2e8f4;
-  --border: #d6dde9;
-  --line: #16213a;          /* heavy grid lines */
-  --hairline: rgba(22, 33, 58, 0.14);
-  --text: #101a2c;
-  --muted: #5c6a88;
-  --accent: #2f6bff;
-  --good: #14a06f;
-  --bad: #e0474c;
-  --warn: #e0a212;
-  --on-fill: #ffffff;
+  --surface-2: #ececea;
+  --surface-3: #dededb;
+  --border: #d5d5d1;
+  --line: #2b2d30;          /* heavy grid lines */
+  --hairline: #cfcfca;
+  --text: #222427;
+  --muted: #62666b;
+  --given: #3a3d41;         /* numbers printed on the board */
+  --entry: #858a90;         /* numbers the player writes in */
+  --accent: #2b6cb0;
+  --good: #2b8a57;
+  --bad: #c93c37;
+  --warn: #c4920f;
+  --sun: #efa51c;
+  --sun-edge: #c97f0a;
+  --moon: #46679f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.25);
 
-  --radius: 16px;
-  --radius-sm: 11px;
-  --shadow: 0 1px 2px rgba(16, 26, 44, 0.06), 0 8px 24px rgba(16, 26, 44, 0.08);
-  --shadow-lg: 0 18px 50px rgba(16, 26, 44, 0.22);
-  --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --radius: 10px;
+  --radius-sm: 8px;
+  --font: 'Segoe UI', -apple-system, system-ui, Roboto, 'Helvetica Neue', sans-serif;
   --tap: 44px;              /* minimum comfortable touch target */
 
   color-scheme: light;
@@ -38,64 +42,76 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b1220;
-    --surface: #141d30;
-    --surface-2: #1c2742;
-    --surface-3: #263253;
-    --border: #2c3b5f;
-    --line: #e7edfb;
-    --hairline: rgba(231, 237, 251, 0.16);
-    --text: #e9f0ff;
-    --muted: #94a3c5;
-    --accent: #6b97ff;
-    --good: #35c491;
-    --bad: #ff6b70;
-    --warn: #f0b429;
-    --on-fill: #0b1220;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35);
-    --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.55);
+    --bg: #17191b;
+    --surface: #222527;
+    --surface-2: #2d3134;
+    --surface-3: #3b4044;
+    --border: #40464a;
+    --line: #b4babf;
+    --hairline: #454b50;
+    --text: #eceeef;
+    --muted: #a3a9ae;
+    --given: #f1f2f3;
+    --entry: #969da3;
+    --accent: #74aee8;
+    --good: #4fb780;
+    --bad: #ee7a74;
+    --warn: #d9a62a;
+    --sun: #f2b23a;
+    --sun-edge: #f2b23a;
+    --moon: #8fb0e6;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);
     color-scheme: dark;
   }
 }
 
 /* An explicit choice outranks the OS, in both directions. */
 :root[data-theme='light'] {
-  --bg: #f4f6fb;
+  --bg: #f4f4f2;
   --surface: #ffffff;
-  --surface-2: #eef1f8;
-  --surface-3: #e2e8f4;
-  --border: #d6dde9;
-  --line: #16213a;
-  --hairline: rgba(22, 33, 58, 0.14);
-  --text: #101a2c;
-  --muted: #5c6a88;
-  --accent: #2f6bff;
-  --good: #14a06f;
-  --bad: #e0474c;
-  --warn: #e0a212;
-  --on-fill: #ffffff;
-  --shadow: 0 1px 2px rgba(16, 26, 44, 0.06), 0 8px 24px rgba(16, 26, 44, 0.08);
-  --shadow-lg: 0 18px 50px rgba(16, 26, 44, 0.22);
+  --surface-2: #ececea;
+  --surface-3: #dededb;
+  --border: #d5d5d1;
+  --line: #2b2d30;          /* heavy grid lines */
+  --hairline: #cfcfca;
+  --text: #222427;
+  --muted: #62666b;
+  --given: #3a3d41;         /* numbers printed on the board */
+  --entry: #858a90;         /* numbers the player writes in */
+  --accent: #2b6cb0;
+  --good: #2b8a57;
+  --bad: #c93c37;
+  --warn: #c4920f;
+  --sun: #efa51c;
+  --sun-edge: #c97f0a;
+  --moon: #46679f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.25);
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --bg: #0b1220;
-  --surface: #141d30;
-  --surface-2: #1c2742;
-  --surface-3: #263253;
-  --border: #2c3b5f;
-  --line: #e7edfb;
-  --hairline: rgba(231, 237, 251, 0.16);
-  --text: #e9f0ff;
-  --muted: #94a3c5;
-  --accent: #6b97ff;
-  --good: #35c491;
-  --bad: #ff6b70;
-  --warn: #f0b429;
-  --on-fill: #0b1220;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.55);
+  --bg: #17191b;
+  --surface: #222527;
+  --surface-2: #2d3134;
+  --surface-3: #3b4044;
+  --border: #40464a;
+  --line: #b4babf;
+  --hairline: #454b50;
+  --text: #eceeef;
+  --muted: #a3a9ae;
+  --given: #f1f2f3;
+  --entry: #969da3;
+  --accent: #74aee8;
+  --good: #4fb780;
+  --bad: #ee7a74;
+  --warn: #d9a62a;
+  --sun: #f2b23a;
+  --sun-edge: #f2b23a;
+  --moon: #8fb0e6;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
@@ -104,11 +120,16 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html,
+/* Overflow goes on one element only. With it on body as well, body becomes its
+   own scroll box with nothing to scroll, and overscroll-behavior then stops the
+   mouse wheel from ever reaching the page. */
+html {
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
 body {
   margin: 0;
-  padding: 0;
-  overflow-x: hidden; /* nothing should ever scroll sideways */
 }
 
 body {
@@ -117,7 +138,6 @@ body {
   font-family: var(--font);
   font-size: 16px;
   line-height: 1.5;
-  overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -160,11 +180,11 @@ button {
    with each other no matter how many there are. */
 .topbar {
   display: grid;
-  grid-template-columns: var(--tap) 1fr auto;
+  grid-template-columns: var(--tap) 1fr var(--tap);
   align-items: center;
   gap: 8px;
-  min-height: 52px;
-  margin-bottom: 10px;
+  min-height: 48px;
+  margin-bottom: 4px;
 }
 
 .topbar .title {
@@ -187,10 +207,9 @@ button {
 }
 
 .topbar .sub {
-  font-size: 0.73rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
   color: var(--muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .topbar .slot {
@@ -210,12 +229,9 @@ button {
   width: var(--tap);
   height: var(--tap);
   flex: none;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 1.05rem;
+  border-radius: 50%;
+  font-size: 1.3rem;
   line-height: 1;
-  transition: background 0.14s ease;
 }
 
 .icon-btn:hover {
@@ -223,12 +239,28 @@ button {
 }
 
 .icon-btn.avatar {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.95rem;
-  background: var(--accent);
-  border-color: transparent;
-  color: #fff;
+  width: 34px;
+  height: 34px;
+  margin: 0 5px;
+  background: var(--text);
+  color: var(--bg);
 }
+
+.icon {
+  display: block;
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-btn.avatar:hover { background: var(--muted); }
 
 .btn {
   display: inline-flex;
@@ -236,13 +268,13 @@ button {
   justify-content: center;
   gap: 7px;
   min-height: var(--tap);
-  padding: 10px 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
+  padding: 8px 16px;
+  border-radius: 99px;
+  border: 1px solid var(--muted);
+  background: transparent;
+  color: var(--text);
   font-weight: 600;
   font-size: 0.92rem;
-  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -250,17 +282,20 @@ button {
 }
 
 .btn.primary {
-  background: var(--accent);
-  border-color: transparent;
-  color: #fff;
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
 }
 
 .btn.primary:hover:not(:disabled) {
-  filter: brightness(1.07);
+  background: var(--muted);
+  border-color: var(--muted);
 }
 
-.btn.ghost {
-  background: transparent;
+.btn.on {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
 }
 
 .btn.wide {
@@ -284,79 +319,71 @@ button {
 
 /* -------------------------------------------------------------------- home */
 
-.hero {
-  padding: 2px 2px 16px;
+.home-bar {
+  margin-right: -5px;
+  display: flex;
+  align-items: center;
+  min-height: 56px;
 }
 
-.hero .date {
-  color: var(--muted);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  font-weight: 600;
+.home-bar h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hero {
+  padding: 10px 0 18px;
 }
 
 .hero h2 {
-  margin: 3px 0 2px;
-  font-size: 1.6rem;
-  letter-spacing: -0.03em;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
-.progress-track {
-  height: 6px;
-  border-radius: 99px;
-  background: var(--surface-3);
-  overflow: hidden;
-  margin-top: 10px;
-}
-
-.progress-fill {
-  height: 100%;
-  border-radius: 99px;
-  background: var(--accent);
-  transition: width 0.4s ease;
+.hero p {
+  margin: 2px 0 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .game-list {
   display: grid;
-  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
 }
 
 .game-card {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 14px;
   width: 100%;
-  padding: 13px;
+  padding: 13px 14px;
   text-align: left;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.game-card + .game-card {
+  border-top: 1px solid var(--border);
 }
 
 .game-card:hover:not(:disabled) {
   background: var(--surface-2);
-  transform: translateY(-2px);
 }
 
 .game-card:disabled {
   opacity: 0.6;
   cursor: default;
-  box-shadow: none;
 }
 
-.game-card .badge {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
+.game-icon {
+  display: block;
+  width: 44px;
+  height: 44px;
   flex: none;
-  border-radius: 13px;
-  font-size: 1.4rem;
-  background: color-mix(in srgb, var(--tile) 20%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--tile) 42%, transparent);
 }
 
 .game-card .meta {
@@ -380,19 +407,26 @@ button {
 }
 
 .game-card .state {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
   flex: none;
-  min-width: 52px;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--muted);
-  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .game-card .state .tick {
-  display: block;
   color: var(--good);
-  font-size: 1.1rem;
-  line-height: 1.1;
+  font-size: 1.2rem;
+}
+
+.game-card .state .tick.missed { color: var(--bad); }
+
+.game-card .play {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
 }
 
 /* --------------------------------------------------------------- game chrome */
@@ -401,19 +435,14 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 13px;
-  margin-bottom: 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
+  min-height: 30px;
+  margin-bottom: 8px;
   font-variant-numeric: tabular-nums;
 }
 
 .hud .clock {
-  font-size: 1.02rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .difficulty {
@@ -432,34 +461,44 @@ button {
 }
 
 .pip.on {
-  background: var(--tile, var(--accent));
+  background: var(--text);
+}
+
+.tally {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* The board is capped by the *shorter* of the available width and height, so
    board plus controls fit a phone screen without scrolling. */
 .board-wrap {
   container-type: inline-size;
-  width: min(100%, var(--board-max, calc(100dvh - 300px)));
+  width: min(100%, max(280px, var(--board-max, calc(100dvh - 215px))));
   margin: 0 auto;
-  touch-action: none;
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.app[data-game='sudoku'],
-.app[data-game='wordhunt'] {
-  --board-max: calc(100dvh - 400px);
+/* These two are drawn by dragging, so a finger on the board must not scroll. */
+.zip-svg,
+.wend-svg {
+  touch-action: none;
 }
 
-/* Wend has its word list under the board, so leave room for it. */
-.app[data-game='wend'] {
-  --board-max: calc(100dvh - 330px);
-}
+/* Room for the number pad, the keyboard, or the word list. */
+.app[data-game='sudoku'] { --board-max: calc(100dvh - 315px); }
+.app[data-game='wordhunt'] { --board-max: calc(100dvh - 375px); }
+
+.app[data-game='wend'] { --board-max: calc(100dvh - 300px); }
 
 /* Brief "Not in word list" style messages, floated over the board. */
 .toast {
   position: fixed;
-  top: 76px;
+  top: 58px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
@@ -474,11 +513,6 @@ button {
   animation: fade 0.18s ease;
 }
 
-.btn.danger {
-  border-color: var(--bad);
-  color: var(--bad);
-}
-
 .toolbar {
   display: flex;
   gap: 8px;
@@ -488,73 +522,84 @@ button {
 }
 
 .toolbar .btn {
-  flex: 1 1 0;
-  min-width: 88px;
-  padding: 10px 8px;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 0.76rem;
-}
-
-.toolbar .btn .glyph {
-  font-size: 1.1rem;
-  line-height: 1.1;
+  flex: 0 1 auto;
+  padding: 8px 15px;
+  font-size: 0.88rem;
 }
 
 .banner {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 9px;
   margin-top: 12px;
-  padding: 11px 14px;
+  padding: 10px 13px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 0.89rem;
-  animation: rise 0.22s ease;
+  background: var(--surface-2);
+  font-size: 0.92rem;
+  line-height: 1.4;
 }
 
+.banner .icon { margin-top: 2px; }
+
 .banner.good {
-  border-color: color-mix(in srgb, var(--good) 55%, transparent);
-  background: color-mix(in srgb, var(--good) 13%, var(--surface));
+  background: color-mix(in srgb, var(--good) 15%, var(--surface));
 }
 
 .banner.bad {
-  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
-  background: color-mix(in srgb, var(--bad) 13%, var(--surface));
+  background: color-mix(in srgb, var(--bad) 15%, var(--surface));
 }
 
 .rules {
-  margin-top: 16px;
-  padding: 13px 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
 }
 
-.rules strong {
+.rules summary {
+  padding: 12px 0;
+  font-weight: 600;
   color: var(--text);
+  cursor: pointer;
 }
 
 .rules ul {
-  margin: 7px 0 0;
-  padding-left: 18px;
+  margin: 0;
+  padding: 0 0 12px 18px;
 }
 
 .rules li {
   margin: 4px 0;
 }
 
+/* ------------------------------------------------------------------ pieces */
+
+/* Crowns, suns and moons. Absolutely sized from the board and taken out of the
+   row's height calculation, so placing one never moves anything. */
+.piece {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .piece { animation: place 0.13s ease-out; }
+}
+
+@keyframes place {
+  from { transform: scale(0.75); opacity: 0.4; }
+}
+
 /* ------------------------------------------------------------------ Queens */
 
 .queens-grid {
   display: grid;
+  grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr));
   width: 100%;
   aspect-ratio: 1;
-  border: 2.5px solid var(--line);
-  border-radius: 10px;
+  border: 2.5px solid #2b2d30;
+  border-radius: 8px;
   overflow: hidden;
 }
 
@@ -562,24 +607,30 @@ button {
   position: relative;
   display: grid;
   place-items: center;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   background: var(--cell);
-  color: #10192b;
-  font-size: calc(58cqw / var(--n));
-  line-height: 1;
+  color: #222427;
 }
 
-.queens-cell[data-top='1'] { border-top: 2.5px solid var(--line); }
-.queens-cell[data-left='1'] { border-left: 2.5px solid var(--line); }
-.queens-cell[data-top='0'] { border-top: 1px solid var(--hairline); }
-.queens-cell[data-left='0'] { border-left: 1px solid var(--hairline); }
+.queens-cell[data-top='1'] { border-top: 2px solid #2b2d30; }
+.queens-cell[data-left='1'] { border-left: 2px solid #2b2d30; }
+.queens-cell[data-top='0'] { border-top: 1px solid rgba(0, 0, 0, 0.16); }
+.queens-cell[data-left='0'] { border-left: 1px solid rgba(0, 0, 0, 0.16); }
+
+.queens-cell .crown {
+  width: calc(62cqw / var(--n));
+  height: calc(62cqw / var(--n));
+  fill: currentColor;
+}
 
 .queens-cell .mark {
-  color: rgba(16, 25, 44, 0.46);
-  font-size: 0.6em;
+  color: rgba(0, 0, 0, 0.5);
+  font-size: calc(34cqw / var(--n));
 }
 
-/* LinkedIn marks rule violations with red stripes; so do we. */
+/* Crowns that break a rule together. */
 .queens-cell.conflict::after {
   content: '';
   position: absolute;
@@ -612,7 +663,7 @@ button {
   aspect-ratio: 1;
   background: var(--surface);
   border: 2.5px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
 }
 
@@ -626,82 +677,75 @@ button {
 .zip-cell-bg {
   fill: none;
   stroke: var(--hairline);
-  stroke-width: 1.5;
+  stroke-width: 2;
 }
 
 .zip-wall {
   stroke: var(--line);
-  stroke-width: 6;
+  stroke-width: 9;
   stroke-linecap: round;
 }
 
 .zip-path {
   fill: none;
-  stroke: var(--tile, var(--accent));
-  stroke-width: 34;
+  stroke: var(--tile);
+  stroke-width: 50;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.3;
 }
 
-.zip-path.core {
-  stroke-width: 11;
-  opacity: 1;
+/* Where the path will continue from. */
+.zip-head {
+  fill: none;
+  stroke: var(--tile);
+  stroke-width: 5;
 }
 
 .zip-dot {
-  fill: var(--surface-2);
-  stroke: var(--line);
-  stroke-width: 2.5;
-}
-
-.zip-dot.done {
-  fill: var(--tile, var(--accent));
-  stroke: none;
+  fill: var(--text);
 }
 
 .zip-num {
-  fill: var(--text);
-  font-weight: 800;
+  fill: var(--bg);
+  font-weight: 700;
   text-anchor: middle;
   dominant-baseline: central;
   font-family: var(--font);
-}
-
-.zip-num.done {
-  fill: #fff;
 }
 
 /* ------------------------------------------------------------- Mini Sudoku */
 
 .sudoku-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template: repeat(6, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
   width: 100%;
   aspect-ratio: 1;
   border: 2.5px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
-  background: var(--border);
-  gap: 1px;
 }
 
 .sudoku-cell {
   position: relative;
   display: grid;
   place-items: center;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   background: var(--surface);
-  color: var(--accent);
+  border: 0 solid var(--hairline);
+  border-width: 1px 0 0 1px;
+  color: var(--entry);
   font-size: calc(52cqw / 6);
-  font-weight: 650;
+  line-height: 1;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  transition: background 0.16s ease;
 }
 
 .sudoku-cell.given {
-  color: var(--text);
+  color: var(--given);
   background: var(--surface-2);
+  font-weight: 700;
 }
 
 .sudoku-cell.peer { background: color-mix(in srgb, var(--tile, var(--accent)) 9%, var(--surface)); }
@@ -709,9 +753,8 @@ button {
 .sudoku-cell.match { background: color-mix(in srgb, var(--tile, var(--accent)) 26%, var(--surface)); }
 
 .sudoku-cell.selected {
-  background: color-mix(in srgb, var(--tile, var(--accent)) 40%, var(--surface));
-  box-shadow: inset 0 0 0 2.5px var(--tile, var(--accent));
-  z-index: 1;
+  background: color-mix(in srgb, var(--tile) 34%, var(--surface));
+  box-shadow: inset 0 0 0 2.5px var(--tile);
 }
 
 .sudoku-cell.conflict {
@@ -719,31 +762,35 @@ button {
   background: color-mix(in srgb, var(--bad) 20%, var(--surface));
 }
 
-/* A row, column or box that has just been completed correctly. */
+/* A row, column or box that has just been finished with every number right. */
 .sudoku-cell.settled {
-  animation: settle 0.75s ease;
+  animation: settle 0.8s ease-out;
 }
 
+/* No end frame: the square fades back to whatever it normally looks like. */
 @keyframes settle {
-  0% { background: var(--surface); }
-  35% { background: color-mix(in srgb, var(--good) 55%, var(--surface)); transform: scale(1.06); }
-  100% { background: var(--surface); }
+  0%, 45% { background: color-mix(in srgb, var(--good) 45%, var(--surface)); }
 }
 
-.sudoku-cell.box-top { box-shadow: inset 0 2.5px 0 0 var(--line); }
-.sudoku-cell.box-left { box-shadow: inset 2.5px 0 0 0 var(--line); }
-.sudoku-cell.box-top.box-left { box-shadow: inset 0 2.5px 0 0 var(--line), inset 2.5px 0 0 0 var(--line); }
-.sudoku-cell.selected.box-top,
-.sudoku-cell.selected.box-left { box-shadow: inset 0 0 0 2.5px var(--tile, var(--accent)); }
+.sudoku-cell:nth-child(-n + 6) { border-top: 0; }
+.sudoku-cell:nth-child(6n + 1) { border-left: 0; }
+.sudoku-cell.box-top { border-top: 2px solid var(--line); }
+.sudoku-cell.box-left { border-left: 2px solid var(--line); }
+
+/* The selected square is already marked; a second ring just gets clipped. */
+.sudoku-cell:focus-visible,
+.tango-cell:focus-visible,
+.queens-cell:focus-visible { outline-offset: -3px; }
+.sudoku-cell.selected:focus-visible { outline: 0; }
 
 .sudoku-cell .notes {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
   width: 100%;
   height: 100%;
   padding: 2px;
-  font-size: 0.32em;
-  font-weight: 500;
+  font-size: 0.36em;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -778,15 +825,15 @@ button {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: var(--tap);
-  padding: 11px 0 15px;
+  min-height: 50px;
+  padding: 5px 0 13px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
   background: var(--surface);
+  border: 1px solid var(--border);
   font-size: 1.3rem;
-  font-weight: 700;
+  line-height: 1.2;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  transition: background 0.14s ease;
 }
 
 .key:hover:not(:disabled) { background: var(--surface-2); }
@@ -795,31 +842,29 @@ button {
 
 .key small {
   position: absolute;
-  bottom: 3px;
+  bottom: 4px;
   left: 0;
   right: 0;
-  font-size: 0.6rem;
-  font-weight: 600;
+  font-size: 0.68rem;
+  line-height: 1;
+  font-weight: 400;
   color: var(--muted);
 }
 
 .key.action {
-  padding: 8px 4px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  gap: 1px;
-  line-height: 1.15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px;
+  font-size: 0.88rem;
 }
-
-.key.action .glyph { font-size: 1.15rem; }
 
 .key.action.on {
-  background: var(--accent);
-  border-color: transparent;
-  color: #fff;
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
 }
-
-.key.action.on .glyph { color: #fff; }
 
 /* ------------------------------------------------------------------- Tango */
 
@@ -829,11 +874,11 @@ button {
 .tango-grid {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template: repeat(6, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
   width: 100%;
   aspect-ratio: 1;
   border: 2.5px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
   background: var(--surface);
 }
@@ -841,17 +886,31 @@ button {
 .tango-cell {
   display: grid;
   place-items: center;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   background: var(--surface);
   border-right: 1px solid var(--hairline);
   border-bottom: 1px solid var(--hairline);
-  font-size: calc(54cqw / 6);
-  line-height: 1;
-  transition: background 0.16s ease;
 }
 
+.tango-cell .piece {
+  width: calc(58cqw / 6);
+  height: calc(58cqw / 6);
+}
+
+.sun {
+  fill: var(--sun);
+  stroke: var(--sun-edge);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.sun path { stroke: var(--sun); stroke-width: 2.2; }
+.moon { fill: var(--moon); }
+
 .tango-cell:nth-child(6n) { border-right: 0; }
-.tango-cell:nth-last-child(-n + 6) { border-bottom: 0; }
+.tango-cell:nth-child(n + 31) { border-bottom: 0; }
 
 .tango-cell.given { background: var(--surface-2); }
 .tango-cell.conflict { background: color-mix(in srgb, var(--bad) 20%, var(--surface)); }
@@ -861,22 +920,23 @@ button {
 
 .tango-sign {
   position: absolute;
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  /* translate(-50%,-50%) centres the marker on the gridline itself, which is
-     what keeps it between two cells rather than inside one. */
+  width: 5.2cqw;
+  height: 5.2cqw;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: var(--surface);
-  border: 1.5px solid var(--line);
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1;
+  box-shadow: 0 0 0 1px var(--hairline);
   pointer-events: none;
-  z-index: 3;
+}
+
+.tango-sign svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 
 /* --------------------------------------------------------------- Word Hunt */
@@ -901,7 +961,7 @@ button {
   max-width: 62px;
   max-height: 62px;
   border: 2px solid var(--border);
-  border-radius: 7px;
+  border-radius: 4px;
   background: transparent;
   font-size: calc(10cqw);
   font-weight: 700;
@@ -911,7 +971,6 @@ button {
 
 .word-tile.filled {
   border-color: var(--muted);
-  transform: scale(1.04);
 }
 
 .word-tile.correct { background: var(--good); border-color: var(--good); color: #fff; }
@@ -941,29 +1000,31 @@ button {
 
 .key-letter,
 .key-util {
+  display: grid;
+  place-items: center;
   flex: 1;
   min-width: 0;
-  min-height: 46px;
-  padding: 12px 0;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 0.92rem;
-  font-weight: 700;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 5px;
+  background: var(--surface-3);
+  font-size: 1rem;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
 .key-util {
   flex: 1.55;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
+  text-transform: none;
 }
 
 .key-letter:hover:not(:disabled),
-.key-util:hover:not(:disabled) { background: var(--surface-2); }
+.key-util:hover:not(:disabled) { filter: brightness(0.95); }
 
 .key-letter.correct { background: var(--good); border-color: var(--good); color: #fff; }
 .key-letter.present { background: var(--warn); border-color: var(--warn); color: #fff; }
-.key-letter.absent { background: var(--surface-3); border-color: var(--surface-3); color: var(--muted); opacity: 0.75; }
+.key-letter.absent { background: transparent; color: var(--muted); opacity: 0.7; }
 
 /* -------------------------------------------------------------------- Wend */
 
@@ -972,8 +1033,7 @@ button {
   align-items: baseline;
   justify-content: center;
   gap: 8px;
-  margin-bottom: 12px;
-  font-size: 1.05rem;
+  margin-bottom: 8px;
 }
 
 .wend-board {
@@ -1020,18 +1080,22 @@ button {
   stroke-dasharray: 10 7;
 }
 
-.wend-hint.start { animation: pulse 1s ease-in-out 3; }
+.wend-hint.start { animation: blink 0.9s ease-in-out 3; }
+
+@keyframes blink {
+  50% { opacity: 0.2; }
+}
 
 .wend-border {
   stroke: var(--line);
-  stroke-width: 6;
+  stroke-width: 5;
   stroke-linecap: square;
 }
 
 .wend-frame {
   fill: none;
   stroke: var(--line);
-  stroke-width: 10;
+  stroke-width: 5;
 }
 
 .wend-letter-text {
@@ -1096,37 +1160,35 @@ button {
 }
 
 .wend-check {
-  margin-left: 8px;
+  margin-left: 6px;
   color: var(--good);
   font-size: 1.2rem;
-  font-weight: 800;
 }
+
 /* ---------------------------------------------------------------- Pinpoint */
 
 .clue-list {
   display: grid;
-  gap: 9px;
+  gap: 6px;
   margin-bottom: 14px;
 }
 
 .clue {
-  padding: 15px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  padding: 13px;
+  border-radius: 6px;
+  background: var(--tile);
+  color: #fff;
   text-align: center;
   font-size: 1.1rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  animation: rise 0.3s ease;
+  font-weight: 600;
 }
 
 .clue.pending {
   background: var(--surface-2);
-  border-style: dashed;
-  box-shadow: none;
-  color: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.83;
 }
 
 @keyframes rise {
@@ -1211,7 +1273,6 @@ button {
   gap: 3px;
   padding: 3px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
   background: var(--surface-2);
 }
 
@@ -1222,7 +1283,7 @@ button {
   gap: 6px;
   min-height: 38px;
   padding: 7px 10px;
-  border-radius: 9px;
+  border-radius: 6px;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--muted);
@@ -1239,8 +1300,7 @@ button {
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgba(8, 14, 28, 0.62);
-  backdrop-filter: blur(3px);
+  background: rgba(0, 0, 0, 0.55);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -1261,10 +1321,9 @@ button {
   overflow-y: auto;
   padding: 20px;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
-  animation: rise 0.22s ease;
+  animation: fade 0.15s ease;
 }
 
 .modal-head {
@@ -1284,16 +1343,13 @@ button {
 .modal-close {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--tap);
+  height: var(--tap);
   flex: none;
-  margin: -4px -4px 0 0;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 1.15rem;
-  line-height: 1;
-  color: var(--muted);
+  margin: -8px -10px 0 0;
+  border-radius: 50%;
+  font-size: 1.3rem;
+  color: var(--text);
 }
 
 .modal-close:hover {
@@ -1318,28 +1374,24 @@ button {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  margin: 16px 0;
+  margin: 18px 0;
 }
 
 .stat {
   text-align: center;
-  padding: 10px 4px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
 }
 
 .stat b {
   display: block;
-  font-size: 1.18rem;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
 }
 
 .stat span {
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 /* ------------------------------------------------------------- leaderboard */
@@ -1354,9 +1406,7 @@ button {
   position: sticky;
   top: 0;
   text-align: left;
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.82rem;
   color: var(--muted);
   font-weight: 700;
   padding: 7px 7px;
@@ -1379,6 +1429,16 @@ button {
   color: var(--muted);
 }
 
+.board-table .game-icon {
+  width: 24px;
+  height: 24px;
+  margin: 0 auto;
+}
+
+.missed .icon {
+  margin: 0 auto;
+}
+
 .board-table .player {
   max-width: 7.5rem;
   overflow: hidden;
@@ -1390,6 +1450,11 @@ button {
   display: grid;
   gap: 9px;
   margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
+}
+
+/* Four tools on one line on a phone. */
+@media (max-width: 430px) {
+  .toolbar { gap: 6px; }
+  .toolbar .btn { flex: 1 1 auto; gap: 5px; padding: 8px 9px; font-size: 0.84rem; }
+  .segmented button { min-width: 0; padding: 7px 2px; font-size: 0.8rem; }
 }

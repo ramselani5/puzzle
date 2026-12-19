@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { canExtend, isSolved } from './logic.js'
+import { Tool, Rules } from '../../components/BoardParts.jsx'
 
 const CELL = 100
 
@@ -33,6 +34,23 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
     },
     [puzzle, solved],
   )
+
+  // Arrow keys draw too: each press steps from the end of the path, and
+  // stepping back onto the path rewinds it.
+  useEffect(() => {
+    const STEP = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
+    const onKey = (e) => {
+      const step = STEP[e.key]
+      if (!step || solved || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.scrim')) return
+      e.preventDefault()
+      const end = drawn[drawn.length - 1]
+      const r = Math.floor(end / cols) + step[0]
+      const c = (end % cols) + step[1]
+      if (r >= 0 && c >= 0 && r < rows && c < cols) visit(r * cols + c)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [drawn, rows, cols, solved, visit])
 
   const cellFromEvent = (e) => {
     const rect = svgRef.current?.getBoundingClientRect()
@@ -86,13 +104,9 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
               />
             ))}
 
-            {/* A wide translucent halo under a solid core, so the route reads
-                clearly at a glance without hiding the numbers it passes. */}
-            {drawn.length > 1 && (
-              <>
-                <polyline className="zip-path" points={points} />
-                <polyline className="zip-path core" points={points} />
-              </>
+            {drawn.length > 1 && <polyline className="zip-path" points={points} />}
+            {drawn.length > 0 && !solved && (
+              <circle className="zip-head" cx={centre(drawn[drawn.length - 1])[0]} cy={centre(drawn[drawn.length - 1])[1]} r={CELL * 0.4} />
             )}
 
             {walls.map(([a, b], i) => {
@@ -124,38 +138,21 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
         </div>
       </div>
 
+      <p className="tally">
+        {drawn.length} of {rows * cols} squares, {reachedNumbers} of {maxNumber} numbers
+      </p>
+
       <div className="toolbar">
-        <button
-          className="btn"
-          disabled={drawn.length <= 1 || solved}
-          onClick={() => setDrawn((d) => d.slice(0, -1))}
-        >
-          <span className="glyph" aria-hidden="true">↶</span>
-          Back
-        </button>
-        <button className="btn" disabled={drawn.length <= 1 || solved} onClick={() => setDrawn([start])}>
-          <span className="glyph" aria-hidden="true">⟲</span>
-          Clear
-        </button>
-        <button className="btn ghost" style={{ cursor: 'default' }} disabled>
-          <span className="glyph" aria-hidden="true">◱</span>
-          {drawn.length}/{rows * cols}
-        </button>
-        <button className="btn ghost" style={{ cursor: 'default' }} disabled>
-          <span className="glyph" aria-hidden="true">◉</span>
-          {reachedNumbers}/{maxNumber}
-        </button>
+        <Tool icon="undo" disabled={drawn.length <= 1 || solved} onClick={() => setDrawn((d) => d.slice(0, -1))}>Back</Tool>
+        <Tool icon="clear" disabled={drawn.length <= 1 || solved} onClick={() => setDrawn([start])}>Clear</Tool>
       </div>
 
-      <div className="rules">
-        <strong style={{ color: 'var(--text)' }}>How to play</strong>
-        <ul>
-          <li>Drag from 1 to {maxNumber}, hitting the numbers in order.</li>
-          <li>The path must fill every square exactly once.</li>
-          <li>Thick lines are walls — you cannot cross them.</li>
-          <li>Touch any square on your path to rewind to it.</li>
-        </ul>
-      </div>
+      <Rules>
+        <li>Drag from 1 to {maxNumber}, hitting the numbers in order. Arrow keys work too.</li>
+        <li>The path must fill every square exactly once.</li>
+        <li>Thick lines are walls. You cannot cross them.</li>
+        <li>Touch any square on your path to rewind to it.</li>
+      </Rules>
     </>
   )
 }

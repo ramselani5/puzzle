@@ -31,7 +31,7 @@ export function applyTheme(theme) {
 
   // Keep the mobile browser chrome in step with the page.
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', resolvedTheme(theme) === 'dark' ? '#0b1220' : '#f4f6fb')
+  if (meta) meta.setAttribute('content', resolvedTheme(theme) === 'dark' ? '#17191b' : '#f4f4f2')
 }
 
 export function setTheme(theme) {

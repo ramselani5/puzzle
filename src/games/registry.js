@@ -20,8 +20,7 @@ export const GAMES = [
   {
     id: 'queens',
     name: 'Queens',
-    emoji: '👑',
-    accent: '#eab308',
+    accent: '#b9820f',
     tagline: 'One crown per row, column and colour.',
     status: 'live',
     Component: Queens,
@@ -30,8 +29,7 @@ export const GAMES = [
   {
     id: 'zip',
     name: 'Zip',
-    emoji: '🔗',
-    accent: '#38bdf8',
+    accent: '#2b6cb0',
     tagline: 'Join 1 to the end, filling every square.',
     status: 'live',
     Component: Zip,
@@ -40,8 +38,7 @@ export const GAMES = [
   {
     id: 'tango',
     name: 'Tango',
-    emoji: '🌗',
-    accent: '#fb923c',
+    accent: '#cf5f2b',
     tagline: 'Balance suns and moons, obey the signs.',
     status: 'live',
     Component: Tango,
@@ -50,8 +47,7 @@ export const GAMES = [
   {
     id: 'sudoku',
     name: 'Mini Sudoku',
-    emoji: '🔢',
-    accent: '#a78bfa',
+    accent: '#6d55b5',
     tagline: 'Six by six, no repeats anywhere.',
     status: 'live',
     Component: Sudoku,
@@ -60,8 +56,7 @@ export const GAMES = [
   {
     id: 'pinpoint',
     name: 'Pinpoint',
-    emoji: '🎯',
-    accent: '#34d399',
+    accent: '#27805a',
     tagline: 'Guess the category in as few clues as you can.',
     status: 'live',
     Component: Pinpoint,
@@ -70,8 +65,7 @@ export const GAMES = [
   {
     id: 'wordhunt',
     name: 'Word Hunt',
-    emoji: '🔤',
-    accent: '#f472b6',
+    accent: '#bd3f6c',
     tagline: 'Find the hidden word in six tries.',
     status: 'live',
     Component: WordHunt,
@@ -80,9 +74,8 @@ export const GAMES = [
   {
     id: 'wend',
     name: 'Wend',
-    emoji: '🧩',
-    accent: '#14b8a6',
-    tagline: 'Trace the themed words that wind through the grid.',
+    accent: '#23767f',
+    tagline: 'Trace the themed words in the grid.',
     status: 'live',
     Component: Wend,
     generate: generateWend,

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Tool, Rules } from '../../components/BoardParts.jsx'
 import { MAX_CLUES, matches, scoreFor, shareGrid } from './logic.js'
 
 export default function Pinpoint({ puzzle, solved, savedState, onPersist, onWin, onLose }) {
@@ -42,7 +43,7 @@ export default function Pinpoint({ puzzle, solved, savedState, onPersist, onWin,
       <div className="clue-list">
         {puzzle.clues.map((clue, i) => (
           <div key={i} className={`clue ${i < revealed || finished || solved ? '' : 'pending'}`}>
-            {i < revealed || finished || solved ? clue : 'hidden'}
+            {i < revealed || finished || solved ? clue : `Clue ${i + 1}`}
           </div>
         ))}
       </div>
@@ -76,26 +77,18 @@ export default function Pinpoint({ puzzle, solved, savedState, onPersist, onWin,
               }}
             />
             <div className="toolbar">
-              <button className="btn primary" type="submit" disabled={!guess.trim()}>
-                <span className="glyph" aria-hidden="true">↵</span>
-                Guess
-              </button>
-              <button
-                className="btn"
-                type="button"
+              <Tool icon="enter" type="submit" className="primary" disabled={!guess.trim()}>Guess</Tool>
+              <Tool
+                icon="skip"
                 onClick={() => {
                   setWrong((w) => [...w, '(skipped)'])
                   setRevealed((n) => Math.min(MAX_CLUES, n + 1))
                 }}
                 disabled={revealed >= MAX_CLUES}
               >
-                <span className="glyph" aria-hidden="true">⤼</span>
                 Skip a clue
-              </button>
-              <button className="btn" type="button" onClick={() => setShowOptions((s) => !s)}>
-                <span className="glyph" aria-hidden="true">💡</span>
-                {showOptions ? 'Hide' : 'Stuck?'}
-              </button>
+              </Tool>
+              <Tool icon="hint" onClick={() => setShowOptions((s) => !s)}>{showOptions ? 'Hide' : 'Stuck?'}</Tool>
             </div>
           </form>
 
@@ -139,14 +132,11 @@ export default function Pinpoint({ puzzle, solved, savedState, onPersist, onWin,
         </div>
       )}
 
-      <div className="rules">
-        <strong style={{ color: 'var(--text)' }}>How to play</strong>
-        <ul>
-          <li>All five words belong to one category. Name it.</li>
-          <li>Each wrong guess reveals another clue, and the clues get easier.</li>
-          <li>Guessing from fewer clues scores more — five points for a first-clue win.</li>
-        </ul>
-      </div>
+      <Rules>
+        <li>All five words belong to one category. Name it, then press Enter.</li>
+        <li>Each wrong guess reveals another clue, and the clues get easier.</li>
+        <li>Fewer clues score more: five points for getting it from the first.</li>
+      </Rules>
     </>
   )
 }

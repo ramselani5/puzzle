@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from './Icon.jsx'
 import Modal from './Modal.jsx'
 import { formatDuration, puzzleNumber, msUntilTomorrow } from '../lib/date.js'
 import { DIFFICULTY_LABELS } from '../lib/puzzles.js'
@@ -68,7 +69,7 @@ export default function ResultModal({
           <>
             <div className="row">
               <button className="btn primary" onClick={doShare} style={{ flex: 1 }}>
-                {copied ? 'Copied ✓' : 'Share result'}
+                {copied ? 'Copied' : 'Share result'}
               </button>
               <button className="btn" onClick={onPlayAnother} style={{ flex: 1 }}>
                 Play another
@@ -76,7 +77,8 @@ export default function ResultModal({
             </div>
             {onShowLeaderboard && (
               <button className="btn wide" onClick={onShowLeaderboard}>
-                🏆 Leaderboard
+                <Icon name="board" />
+                Leaderboard
               </button>
             )}
           </>
@@ -107,7 +109,7 @@ export default function ResultModal({
 
         {isDaily && !player && isConfigured && (
           <button className="btn wide" onClick={() => setAskName(true)}>
-            Add your name to the shared board →
+            Add your name to the shared board
           </button>
         )}
 

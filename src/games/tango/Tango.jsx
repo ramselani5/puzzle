@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SIZE, SUN, MOON, RULES, findConflicts, isSolved, logicSolve } from './logic.js'
+import { Tool, HintNote, Rules } from '../../components/BoardParts.jsx'
+import { Sun, Moon } from '../../components/Icon.jsx'
 import { useHint, flagClass, hintLabel } from '../../lib/useHint.js'
-
-const GLYPH = { [SUN]: '☀️', [MOON]: '🌙' }
 
 export default function Tango({ puzzle, solved, savedState, onPersist, onWin }) {
   const { givens, signs, solution } = puzzle
@@ -99,8 +99,6 @@ export default function Tango({ puzzle, solved, savedState, onPersist, onWin }) 
     return null
   }
 
-  const filled = values.filter((v) => v > 0).length
-
   return (
     <>
       <div className="board-wrap">
@@ -120,7 +118,7 @@ export default function Tango({ puzzle, solved, savedState, onPersist, onWin }) 
                   value ? (value === SUN ? ', sun' : ', moon') : ', empty'
                 }`}
               >
-                {value ? GLYPH[value] : ''}
+                {value === SUN ? <Sun /> : value === MOON ? <Moon /> : null}
               </button>
             )
           })}
@@ -139,51 +137,33 @@ export default function Tango({ puzzle, solved, savedState, onPersist, onWin }) 
               <span
                 key={i}
                 className="tango-sign"
+                role="img"
                 style={{ left: `${left}%`, top: `${top}%` }}
                 aria-label={eq ? 'these two match' : 'these two differ'}
               >
-                {eq ? '=' : '×'}
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d={eq ? 'M3 4.500h6M3 7.500h6' : 'm3.5 3.5 5 5M8.5 3.500l-5 5'} />
+                </svg>
               </span>
             )
           })}
         </div>
       </div>
 
-      {hint.message && (
-        <div className={`banner ${hint.message.tone === 'bad' ? 'bad' : hint.message.tone === 'good' ? 'good' : ''}`}>
-          <span aria-hidden="true">{hint.message.tone === 'bad' ? '⚠️' : '💡'}</span>
-          <span>{hint.message.text}</span>
-        </div>
-      )}
-
       <div className="toolbar">
-        <button className="btn" onClick={undo} disabled={!history.length || solved}>
-          <span className="glyph" aria-hidden="true">↶</span>
-          Undo
-        </button>
-        <button className="btn" onClick={giveHint} disabled={solved || !hint.ready}>
-          <span className="glyph" aria-hidden="true">💡</span>
-          {hintLabel(hint.cooling)}
-        </button>
-        <button className="btn" onClick={clear} disabled={solved}>
-          <span className="glyph" aria-hidden="true">⟲</span>
-          Clear
-        </button>
-        <button className="btn ghost" style={{ cursor: 'default' }} disabled>
-          <span className="glyph" aria-hidden="true">◱</span>
-          {filled}/{SIZE * SIZE}
-        </button>
+        <Tool icon="undo" onClick={undo} disabled={!history.length || solved}>Undo</Tool>
+        <Tool icon="hint" onClick={giveHint} disabled={solved || !hint.ready}>{hintLabel(hint.cooling)}</Tool>
+        <Tool icon="clear" onClick={clear} disabled={solved}>Clear</Tool>
       </div>
 
-      <div className="rules">
-        <strong>How to play</strong>
-        <ul>
-          <li>Every row and column needs exactly three ☀️ and three 🌙.</li>
-          <li>No three of the same symbol may sit next to each other.</li>
-          <li>= means the two squares either side match; × means they differ.</li>
-          <li>Tap a square to cycle ☀️ → 🌙 → empty.</li>
-        </ul>
-      </div>
+      <HintNote message={hint.message} />
+
+      <Rules>
+        <li>Every row and column needs exactly three suns and three moons.</li>
+        <li>No three of the same symbol may sit next to each other.</li>
+        <li>= between two squares means they match. × means they differ.</li>
+        <li>Tap a square to go from sun to moon to empty.</li>
+      </Rules>
     </>
   )
 }

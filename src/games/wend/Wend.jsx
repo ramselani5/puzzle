@@ -13,6 +13,8 @@ import {
   revealWords,
   shareGrid,
 } from './logic.js'
+import { Tool, HintNote, Rules } from '../../components/BoardParts.jsx'
+import Icon from '../../components/Icon.jsx'
 import { useHint, hintLabel } from '../../lib/useHint.js'
 
 const CELL = 100
@@ -205,8 +207,7 @@ export default function Wend({ puzzle, solved, savedState, onPersist, onWin }) {
   const colorFor = (i) => COLORS[i % COLORS.length]
 
   // Region outlines: drawn between neighbours that belong to different groups
-  // once at least one of them is settled (found or grey), like the finished
-  // board in the original screenshot.
+  // once at least one of them is settled (found or grey).
   const groupOf = (cell) => (grid[cell] === BLOCK ? 'grey' : owner.has(cell) ? `w${owner.get(cell)}` : 'open')
   const borders = []
   for (let cell = 0; cell < CELLS; cell++) {
@@ -314,12 +315,13 @@ export default function Wend({ puzzle, solved, savedState, onPersist, onWin }) {
 
       {toast && <div className="toast">{toast}</div>}
 
-      {hint.message && (
-        <div className={`banner ${hint.message.tone === 'bad' ? 'bad' : hint.message.tone === 'good' ? 'good' : ''}`}>
-          <span aria-hidden="true">{hint.message.tone === 'bad' ? '⚠️' : '💡'}</span>
-          <span>{hint.message.text}</span>
-        </div>
-      )}
+      <div className="toolbar">
+        <Tool icon="undo" onClick={undo} disabled={!found.length || finished}>Undo</Tool>
+        <Tool icon="hint" onClick={giveHint} disabled={finished || !hint.ready}>{hintLabel(hint.cooling)}</Tool>
+        <Tool icon="cross" onClick={() => setSelection([])} disabled={!selection.length || finished}>Clear</Tool>
+      </div>
+
+      <HintNote message={hint.message} />
 
       <div className="wend-words">
         {words.map((word) => {
@@ -337,36 +339,18 @@ export default function Wend({ puzzle, solved, savedState, onPersist, onWin }) {
                   {done || i < shown ? ch : ''}
                 </span>
               ))}
-              {done && <span className="wend-check" aria-label="found">✓</span>}
+              {done && <span className="wend-check" aria-label="found"><Icon name="check" /></span>}
             </div>
           )
         })}
       </div>
 
-      <div className="toolbar">
-        <button className="btn" onClick={undo} disabled={!found.length || finished}>
-          <span className="glyph" aria-hidden="true">↶</span>
-          Undo
-        </button>
-        <button className="btn" onClick={giveHint} disabled={finished || !hint.ready}>
-          <span className="glyph" aria-hidden="true">💡</span>
-          {hintLabel(hint.cooling)}
-        </button>
-        <button className="btn" onClick={() => setSelection([])} disabled={!selection.length || finished}>
-          <span className="glyph" aria-hidden="true">✕</span>
-          Clear
-        </button>
-      </div>
-
-      <div className="rules">
-        <strong style={{ color: 'var(--text)' }}>How to play</strong>
-        <ul>
-          <li>Every word fits the theme. Drag through letters (or tap them one by one) to spell a word.</li>
-          <li>Letters must touch up, down, left or right. No diagonals.</li>
-          <li>A correct word locks in. Find all of them to finish; grey squares are never used.</li>
-          <li>Hint checks the letters you have selected, or reveals the next letter of a word.</li>
-        </ul>
-      </div>
+      <Rules>
+        <li>Every word fits the theme. Drag through letters, or tap them one by one, to spell a word.</li>
+        <li>Letters must touch up, down, left or right. No diagonals.</li>
+        <li>A correct word locks in. Find all of them to finish. Grey squares are never used.</li>
+        <li>Hint checks the letters you have selected, or reveals the next letter of a word.</li>
+      </Rules>
     </>
   )
 }

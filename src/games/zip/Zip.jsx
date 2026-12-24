@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { canExtend, isSolved, nextHint } from './logic.js'
+import { extendTo, followDrag, isSolved, nextHint } from './logic.js'
 import { Tool, HintNote, Rules } from '../../components/BoardParts.jsx'
 import { useHint, flagClass, hintLabel } from '../../lib/useHint.js'
 
@@ -11,7 +11,7 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
   const maxNumber = useMemo(() => Math.max(...numbers), [numbers])
 
   const [drawn, setDrawn] = useState(() => savedState?.drawn ?? [start])
-  const dragging = useRef(false)
+  const drag = useRef(null) // { id, x, y } of the finger drawing, in squares
   const svgRef = useRef(null)
   const hint = useHint()
 
@@ -31,7 +31,7 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
         // Touching a cell already on the path rewinds to it, which is how you
         // undo a wrong turn without clearing the whole board.
         if (at >= 0) return at === current.length - 1 ? current : current.slice(0, at + 1)
-        return canExtend(puzzle, current, cell) ? [...current, cell] : current
+        return extendTo(puzzle, current, cell)
       })
     },
     [puzzle, solved],
@@ -54,28 +54,34 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [drawn, rows, cols, solved, visit])
 
-  const cellFromEvent = (e) => {
-    const rect = svgRef.current?.getBoundingClientRect()
-    if (!rect) return -1
-    const c = Math.floor(((e.clientX - rect.left) / rect.width) * cols)
-    const r = Math.floor(((e.clientY - rect.top) / rect.height) * rows)
-    if (r < 0 || c < 0 || r >= rows || c >= cols) return -1
-    return r * cols + c
-  }
+  /** Where a pointer is, in squares from the top left of the board. */
+  const locate = (e, rect) => ({
+    x: ((e.clientX - rect.left) / rect.width) * cols,
+    y: ((e.clientY - rect.top) / rect.height) * rows,
+  })
 
   const onPointerDown = (e) => {
-    dragging.current = true
-    svgRef.current?.setPointerCapture?.(e.pointerId)
-    visit(cellFromEvent(e))
+    if (drag.current) return // a second finger or a resting palm
+    const at = locate(e, svgRef.current.getBoundingClientRect())
+    drag.current = { id: e.pointerId, ...at }
+    svgRef.current.setPointerCapture?.(e.pointerId)
+    const r = Math.floor(at.y)
+    const c = Math.floor(at.x)
+    if (r >= 0 && c >= 0 && r < rows && c < cols) visit(r * cols + c)
   }
 
   const onPointerMove = (e) => {
-    if (dragging.current) visit(cellFromEvent(e))
+    if (drag.current?.id !== e.pointerId || solved) return
+    const rect = svgRef.current.getBoundingClientRect()
+    // Browsers bundle several touch readings into one event; use them all.
+    const bundled = e.nativeEvent.getCoalescedEvents?.() ?? []
+    const points = [drag.current, ...bundled.map((p) => locate(p, rect)), locate(e, rect)]
+    drag.current = { id: e.pointerId, ...points[points.length - 1] }
+    setDrawn((path) => points.slice(1).reduce((p, to, i) => followDrag(puzzle, p, points[i], to), path))
   }
 
   const endDrag = (e) => {
-    dragging.current = false
-    svgRef.current?.releasePointerCapture?.(e.pointerId)
+    if (drag.current?.id === e.pointerId) drag.current = null
   }
 
   const giveHint = () => {
@@ -122,6 +128,7 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
           >
             {Array.from({ length: rows * cols }, (_, i) => (
               <rect
@@ -196,7 +203,8 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
         <li>Drag from 1 to {maxNumber}, hitting the numbers in order. Arrow keys work too.</li>
         <li>The path must fill every square exactly once.</li>
         <li>Thick lines are walls. You cannot cross them.</li>
-        <li>Touch any square on your path to rewind to it.</li>
+        <li>Tap a square in line with the end of your path to run straight to it.</li>
+        <li>Tap any square on your path to rewind to it.</li>
       </Rules>
     </>
   )

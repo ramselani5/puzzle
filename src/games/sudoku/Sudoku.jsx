@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SIZE, BOX_ROWS, BOX_COLS, UNITS, boxOf, findConflicts, isSolved } from './logic.js'
-import { Tool, Rules } from '../../components/BoardParts.jsx'
+import { Rules } from '../../components/BoardParts.jsx'
 import Icon from '../../components/Icon.jsx'
 
 const DIGITS = [1, 2, 3, 4, 5, 6]
@@ -14,7 +14,6 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
   const [notes, setNotes] = useState(() => savedState?.notes ?? new Array(SIZE * SIZE).fill(0))
   const [selected, setSelected] = useState(null)
   const [noteMode, setNoteMode] = useState(false)
-  const [history, setHistory] = useState([])
   const [settled, setSettled] = useState(() => new Set())
 
   const conflicts = useMemo(() => findConflicts(grid), [grid])
@@ -54,12 +53,9 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
     return left
   }, [grid])
 
-  const push = useCallback(() => setHistory((h) => [...h.slice(-80), { grid, notes }]), [grid, notes])
-
   const enter = useCallback(
     (digit) => {
       if (selected == null || solved || givens[selected]) return
-      push()
 
       if (noteMode) {
         setNotes((current) => {
@@ -91,12 +87,11 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
         return next
       })
     },
-    [selected, solved, givens, noteMode, push],
+    [selected, solved, givens, noteMode],
   )
 
   const erase = useCallback(() => {
     if (selected == null || solved || givens[selected]) return
-    push()
     setGrid((current) => {
       const next = current.slice()
       next[selected] = 0
@@ -107,15 +102,7 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
       next[selected] = 0
       return next
     })
-  }, [selected, solved, givens, push])
-
-  const undo = () => {
-    if (!history.length || solved) return
-    const last = history[history.length - 1]
-    setGrid(last.grid)
-    setNotes(last.notes)
-    setHistory((h) => h.slice(0, -1))
-  }
+  }, [selected, solved, givens])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -207,10 +194,6 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
             Notes {noteMode ? 'on' : 'off'}
           </button>
         </div>
-      </div>
-
-      <div className="toolbar">
-        <Tool icon="undo" onClick={undo} disabled={!history.length || solved}>Undo</Tool>
       </div>
 
       <Rules>

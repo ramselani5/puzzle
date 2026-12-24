@@ -84,3 +84,10 @@ export const GAMES = [
 
 export const gameById = (id) => GAMES.find((g) => g.id === id)
 export const liveGames = () => GAMES.filter((g) => g.status === 'live')
+
+/** The live games that follow this one in the list, wrapping round to the top. */
+export const gamesAfter = (id) => {
+  const games = liveGames()
+  const at = games.findIndex((g) => g.id === id)
+  return [...games.slice(at + 1), ...games.slice(0, at)]
+}

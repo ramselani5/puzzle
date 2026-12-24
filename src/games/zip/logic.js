@@ -335,6 +335,74 @@ export function canExtend(puzzle, drawn, next) {
 }
 
 /**
+ * Extend the path to `target`, filling in the squares between when they are in
+ * a clear straight line or just round one corner (`via` is the corner to
+ * prefer). Returns the same array if there is no legal way there.
+ */
+export function extendTo(puzzle, drawn, target, { via = -1, reach = Infinity } = {}) {
+  const { cols } = puzzle
+  const head = drawn[drawn.length - 1]
+  const dr = Math.floor(target / cols) - Math.floor(head / cols)
+  const dc = (target % cols) - (head % cols)
+
+  const routes = []
+  if ((dr === 0) !== (dc === 0)) {
+    const distance = Math.abs(dr + dc)
+    if (distance > reach) return drawn
+    const step = Math.sign(dr) * cols + Math.sign(dc)
+    routes.push(Array.from({ length: distance }, (_, i) => head + step * (i + 1)))
+  } else if (Math.abs(dr) === 1 && Math.abs(dc) === 1) {
+    const corners = [head + dc, head + dr * cols]
+    if (corners[1] === via) corners.reverse()
+    routes.push(...corners.map((corner) => [corner, target]))
+  }
+
+  for (const route of routes) {
+    let path = drawn
+    for (const cell of route) path = path && canExtend(puzzle, path, cell) ? [...path, cell] : null
+    if (path) return path
+  }
+  return drawn
+}
+
+const EDGE = 0.18 // how far into a square a finger must be to count as in it
+
+/**
+ * Follow a finger from one point to another, in units of squares. Phones report
+ * a fast swipe as a few points far apart, so the line between them is walked
+ * rather than only looking at where each point landed.
+ *
+ * Going back one square rewinds, as does cutting back round a corner. Crossing
+ * an older part of the path is ignored, so a quick swipe cannot wipe it out.
+ */
+export function followDrag(puzzle, drawn, from, to) {
+  const { rows, cols } = puzzle
+  const clamp = (v, max) => Math.max(0.2, Math.min(max - 0.2, v)) // sliding off the edge still counts
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) * 10))
+
+  let path = drawn
+  let via = -1
+  let current = -1
+  for (let i = 0; i <= steps; i++) {
+    if (isSolved(puzzle, path)) return path
+    const x = clamp(from.x + ((to.x - from.x) * i) / steps, cols)
+    const y = clamp(from.y + ((to.y - from.y) * i) / steps, rows)
+    const cell = Math.floor(y) * cols + Math.floor(x)
+    if (cell !== current) {
+      via = current
+      current = cell
+    }
+    const inside = Math.min(x % 1, 1 - (x % 1), y % 1, 1 - (y % 1)) >= EDGE
+    if (!inside) continue
+
+    const at = path.indexOf(cell)
+    if (at < 0) path = extendTo(puzzle, path, cell, { via, reach: 2 })
+    else if (at < path.length - 1 && at >= path.length - 3) path = path.slice(0, at + 1)
+  }
+  return path
+}
+
+/**
  * What to tell a stuck player. The solution is unique, so the first square that
  * leaves it is a definite mistake: `cell` is then the last good square, to
  * rewind to. Otherwise `cell` is the next square of the path.

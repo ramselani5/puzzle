@@ -91,6 +91,21 @@ for (let d = 1; d <= 5; d++) {
   check(drawn.length === puzzle.rows * puzzle.cols, `d${d}: path did not fill the board`)
   check(Zip.isSolved(puzzle, drawn), `d${d}: finished path not accepted`)
 
+  // A fast swipe: only the corners of the route are reported, never the squares between.
+  const centre = (cell) => ({ x: (cell % puzzle.cols) + 0.5, y: Math.floor(cell / puzzle.cols) + 0.5 })
+  const route = puzzle.solution
+  const corners = route.filter((cell, i) => i === 0 || i === route.length - 1 || route[i + 1] - cell !== cell - route[i - 1])
+  let swiped = [route[0]]
+  corners.slice(1).forEach((cell, i) => (swiped = Zip.followDrag(puzzle, swiped, centre(corners[i]), centre(cell))))
+  check(swiped.join() === route.join(), `d${d}: fast swipe did not follow the finger`)
+  // A solved board is locked, so rewind from the corner before the end.
+  swiped = route.slice(0, route.indexOf(corners.at(-2)) + 1)
+  for (let i = corners.length - 2; i > 0; i--) swiped = Zip.followDrag(puzzle, swiped, centre(corners[i]), centre(corners[i - 1]))
+  check(swiped.length === 1, `d${d}: swiping back did not rewind`)
+  for (const [a, b] of puzzle.walls) {
+    check(Zip.extendTo(puzzle, [a], b).length === 1, `d${d}: tap crossed a wall`)
+  }
+
   let guided = [puzzle.solution[0]]
   while (guided.length < puzzle.solution.length) guided.push(Zip.nextHint(puzzle, guided).cell)
   check(Zip.isSolved(puzzle, guided), `d${d}: following hints does not solve the board`)

@@ -3,7 +3,9 @@ import Icon from './Icon.jsx'
 import Modal from './Modal.jsx'
 import { formatDuration, puzzleNumber, msUntilTomorrow } from '../lib/date.js'
 import { DIFFICULTY_LABELS } from '../lib/puzzles.js'
-import { getStats, getPlayerName } from '../lib/storage.js'
+import { getStats, getPlayerName, isDailyDone } from '../lib/storage.js'
+import { navigate } from '../lib/router.js'
+import { gamesAfter } from '../games/registry.js'
 import { isConfigured, submitScore } from '../lib/supabase.js'
 import NamePrompt from './NamePrompt.jsx'
 
@@ -40,6 +42,12 @@ export default function ResultModal({
   const [player, setPlayer] = useState(getPlayerName())
   const live = stats ?? getStats(game.id)
 
+  // The next game not yet played today. With all of them done, move on to the
+  // next game's practice puzzles instead of a board that is already finished.
+  const others = gamesAfter(game.id)
+  const unplayed = others.find((g) => !isDailyDone(g.id, date))
+  const nextGame = unplayed ?? others[0]
+
   const doShare = async () => {
     const text = shareText(game, date, timeMs, difficulty, won, share)
     try {
@@ -67,8 +75,15 @@ export default function ResultModal({
         onClose={onClose}
         footer={
           <>
+            <button
+              className="btn wide primary"
+              onClick={() => navigate(`/g/${nextGame.id}${unplayed ? '' : '/practice'}`)}
+            >
+              Next game: {nextGame.name}
+              <Icon name="skip" />
+            </button>
             <div className="row">
-              <button className="btn primary" onClick={doShare} style={{ flex: 1 }}>
+              <button className="btn" onClick={doShare} style={{ flex: 1 }}>
                 {copied ? 'Copied' : 'Share result'}
               </button>
               <button className="btn" onClick={onPlayAnother} style={{ flex: 1 }}>

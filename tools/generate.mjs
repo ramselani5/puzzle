@@ -10,7 +10,7 @@
 
 import { writeFileSync } from 'node:fs'
 import { makeRng } from '../src/lib/rng.js'
-import { toKey, fromKey } from '../src/lib/date.js'
+import { toKey, fromKey, todayKey } from '../src/lib/date.js'
 import { difficultyForDate, DIFFICULTY_LABELS } from '../src/lib/difficulty.js'
 import { generate as generateQueens } from '../src/games/queens/logic.js'
 import { generate as generateZip } from '../src/games/zip/logic.js'
@@ -31,7 +31,7 @@ const GENERATORS = {
 }
 
 function parseArgs(argv) {
-  const args = { days: 60, from: toKey(new Date()), out: 'puzzles.json', games: Object.keys(GENERATORS) }
+  const args = { days: 60, from: todayKey(), out: 'puzzles.json', games: Object.keys(GENERATORS) }
   for (let i = 2; i < argv.length; i += 2) {
     const key = argv[i].replace(/^--/, '')
     const value = argv[i + 1]

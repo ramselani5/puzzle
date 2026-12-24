@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { GAMES } from '../games/registry.js'
-import { todayKey, formatLongDate, msUntilTomorrow, formatDuration } from '../lib/date.js'
+import { formatLongDate, msUntilTomorrow, formatDuration } from '../lib/date.js'
 import { getStats, isDailyDone, getDailyResult, getPlayerName } from '../lib/storage.js'
 import { navigate } from '../lib/router.js'
 import { isConfigured } from '../lib/supabase.js'
@@ -10,8 +10,7 @@ import Icon, { GameIcon } from './Icon.jsx'
 import Modal from './Modal.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 
-export default function Home() {
-  const date = todayKey()
+export default function Home({ date }) {
   const [name, setName] = useState(getPlayerName())
   const [editingName, setEditingName] = useState(false)
   const [showBoard, setShowBoard] = useState(false)

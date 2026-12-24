@@ -334,6 +334,18 @@ export function canExtend(puzzle, drawn, next) {
   return true
 }
 
+/**
+ * What to tell a stuck player. The solution is unique, so the first square that
+ * leaves it is a definite mistake: `cell` is then the last good square, to
+ * rewind to. Otherwise `cell` is the next square of the path.
+ */
+export function nextHint(puzzle, drawn) {
+  const { solution } = puzzle
+  const wrongAt = drawn.findIndex((cell, i) => cell !== solution[i])
+  if (wrongAt > 0) return { wrong: true, cell: solution[wrongAt - 1] }
+  return { wrong: false, cell: solution[drawn.length] }
+}
+
 export function isSolved(puzzle, drawn) {
   const total = puzzle.rows * puzzle.cols
   if (drawn.length !== total) return false

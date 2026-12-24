@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { canExtend, isSolved } from './logic.js'
-import { Tool, Rules } from '../../components/BoardParts.jsx'
+import { canExtend, isSolved, nextHint } from './logic.js'
+import { Tool, HintNote, Rules } from '../../components/BoardParts.jsx'
+import { useHint, flagClass, hintLabel } from '../../lib/useHint.js'
 
 const CELL = 100
 
@@ -12,6 +13,7 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
   const [drawn, setDrawn] = useState(() => savedState?.drawn ?? [start])
   const dragging = useRef(false)
   const svgRef = useRef(null)
+  const hint = useHint()
 
   useEffect(() => {
     if (!solved && isSolved(puzzle, drawn)) onWin()
@@ -76,6 +78,34 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
     svgRef.current?.releasePointerCapture?.(e.pointerId)
   }
 
+  const giveHint = () => {
+    if (solved || !hint.ready) return
+    const { wrong, cell } = nextHint(puzzle, drawn)
+    if (cell == null) return
+
+    if (wrong) {
+      hint.show({
+        text: 'The path goes wrong after the marked square. Tap it to rewind to there.',
+        tone: 'bad',
+        cells: [cell],
+      })
+      return
+    }
+
+    const step = cell - drawn[drawn.length - 1]
+    const way = step === 1 ? 'right' : step === -1 ? 'left' : step > 0 ? 'down' : 'up'
+    hint.show({
+      text: drawn.length > 1 ? `Your path is right so far. Go ${way} next.` : `Start by going ${way} from 1.`,
+      tone: drawn.length > 1 ? 'good' : 'hint',
+      cells: [cell],
+    })
+  }
+
+  const clear = () => {
+    hint.reset()
+    setDrawn([start])
+  }
+
   const centre = (cell) => [((cell % cols) + 0.5) * CELL, (Math.floor(cell / cols) + 0.5) * CELL]
   const points = drawn.map(centre).map(([x, y]) => `${x},${y}`).join(' ')
   const reachedNumbers = drawn.filter((c) => numbers[c] > 0).length
@@ -108,6 +138,18 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
             {drawn.length > 0 && !solved && (
               <circle className="zip-head" cx={centre(drawn[drawn.length - 1])[0]} cy={centre(drawn[drawn.length - 1])[1]} r={CELL * 0.4} />
             )}
+
+            {hint.flagged?.cells.map((cell) => (
+              <rect
+                key={`hint-${cell}`}
+                className={`zip-flag ${flagClass(hint.flagged, cell)}`}
+                x={(cell % cols) * CELL + 6}
+                y={Math.floor(cell / cols) * CELL + 6}
+                width={CELL - 12}
+                height={CELL - 12}
+                rx={10}
+              />
+            ))}
 
             {walls.map(([a, b], i) => {
               const low = Math.min(a, b)
@@ -144,8 +186,11 @@ export default function Zip({ puzzle, solved, savedState, onPersist, onWin }) {
 
       <div className="toolbar">
         <Tool icon="undo" disabled={drawn.length <= 1 || solved} onClick={() => setDrawn((d) => d.slice(0, -1))}>Back</Tool>
-        <Tool icon="clear" disabled={drawn.length <= 1 || solved} onClick={() => setDrawn([start])}>Clear</Tool>
+        <Tool icon="hint" disabled={solved || !hint.ready} onClick={giveHint}>{hintLabel(hint.cooling)}</Tool>
+        <Tool icon="clear" disabled={drawn.length <= 1 || solved} onClick={clear}>Clear</Tool>
       </div>
+
+      <HintNote message={hint.message} />
 
       <Rules>
         <li>Drag from 1 to {maxNumber}, hitting the numbers in order. Arrow keys work too.</li>

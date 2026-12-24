@@ -190,7 +190,6 @@ export default function Sudoku({ puzzle, solved, savedState, onPersist, onWin })
               aria-label={`Enter ${d}${remaining[d] > 0 ? `, ${remaining[d]} left` : ', all placed'}`}
             >
               {d}
-              <small>{remaining[d] > 0 ? remaining[d] : ''}</small>
             </button>
           ))}
         </div>

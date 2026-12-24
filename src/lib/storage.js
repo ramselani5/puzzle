@@ -124,6 +124,20 @@ export function setDailyResult(gameId, dateKey, result) {
   write(`result:${gameId}:${dateKey}`, result)
 }
 
+/* -------------------------------------------------------------- practice */
+
+/** Which practice puzzle is up next today, counting from 1 for each difficulty. */
+export function getPracticeNumber(gameId, dateKey, difficulty) {
+  const saved = read(`practice:${gameId}`, null)
+  return saved?.date === dateKey ? (saved.next[difficulty] ?? 1) : 1
+}
+
+export function setPracticeNumber(gameId, dateKey, difficulty, number) {
+  const saved = read(`practice:${gameId}`, null)
+  const next = saved?.date === dateKey ? saved.next : {}
+  write(`practice:${gameId}`, { date: dateKey, next: { ...next, [difficulty]: number } })
+}
+
 /* -------------------------------------------------------------- progress */
 
 export function saveProgress(gameId, dateKey, state) {

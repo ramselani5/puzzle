@@ -10,6 +10,7 @@
 import { makeRng } from '../src/lib/rng.js'
 import * as Queens from '../src/games/queens/logic.js'
 import * as Zip from '../src/games/zip/logic.js'
+import { todayKey, msUntilTomorrow } from '../src/lib/date.js'
 import * as Sudoku from '../src/games/sudoku/logic.js'
 import * as Tango from '../src/games/tango/logic.js'
 import * as Word from '../src/games/wordhunt/logic.js'
@@ -57,6 +58,17 @@ for (let d = 1; d <= 5; d++) {
   check(!Queens.isSolved(puzzle.n, puzzle.regions, [0, 1]), `d${d}: bogus board reported solved`)
 }
 
+/* ------------------------------------------------------------ daily reset */
+
+section('Daily reset')
+{
+  const midnight = Date.UTC(2026, 11, 24, 18, 30) // 00:00 on the 25th in India
+  check(todayKey(midnight - 1) === '2026-12-24', 'day rolled over early')
+  check(todayKey(midnight) === '2026-12-25', 'day did not roll over at midnight')
+  check(msUntilTomorrow(midnight - 1000) === 1000, 'countdown does not reach the reset')
+  check(msUntilTomorrow(midnight) === 86400000, 'a new day is not 24 hours long')
+}
+
 /* ------------------------------------------------------------------- Zip */
 
 section('Zip')
@@ -78,6 +90,12 @@ for (let d = 1; d <= 5; d++) {
   }
   check(drawn.length === puzzle.rows * puzzle.cols, `d${d}: path did not fill the board`)
   check(Zip.isSolved(puzzle, drawn), `d${d}: finished path not accepted`)
+
+  let guided = [puzzle.solution[0]]
+  while (guided.length < puzzle.solution.length) guided.push(Zip.nextHint(puzzle, guided).cell)
+  check(Zip.isSolved(puzzle, guided), `d${d}: following hints does not solve the board`)
+  const strayed = Zip.nextHint(puzzle, [...puzzle.solution.slice(0, 4), -1])
+  check(strayed.wrong && strayed.cell === puzzle.solution[3], `d${d}: hint missed a wrong turn`)
 
   // Rewinding mid-path and resuming must work.
   const mid = Math.floor(drawn.length / 2)

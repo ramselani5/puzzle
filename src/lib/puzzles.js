@@ -7,7 +7,9 @@
 // the identical board anyway. The site therefore works before the backend
 // exists, and keeps working if it goes down.
 //
-// Practice puzzles are always generated locally from a random seed.
+// Practice puzzles are unlimited and always generated locally. Their seed is the
+// date, the difficulty and a running number, so practice 1, 2, 3... of a day are
+// the same boards on every device, and a fresh set arrives with each new day.
 
 import { makeRng } from './rng.js'
 import { fetchPuzzle } from './supabase.js'
@@ -25,7 +27,7 @@ export async function getDailyPuzzle(game, dateKey) {
   return { ...game.generate(rng, difficulty), source: 'local' }
 }
 
-export function getPracticePuzzle(game, difficulty, seed) {
-  const rng = makeRng(seed ?? `${game.id}:practice:${Math.floor(Math.random() * 1e9)}`)
+export function getPracticePuzzle(game, dateKey, difficulty, number) {
+  const rng = makeRng(`${game.id}:${dateKey}:practice:${difficulty}:${number}`)
   return { ...game.generate(rng, difficulty), source: 'practice' }
 }

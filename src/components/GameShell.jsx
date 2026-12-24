@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { goHome, navigate } from '../lib/router.js'
-import { todayKey, puzzleNumber, formatDuration } from '../lib/date.js'
+import { puzzleNumber, formatDuration } from '../lib/date.js'
 import { getDailyPuzzle, getPracticePuzzle, difficultyForDate, DIFFICULTY_LABELS } from '../lib/puzzles.js'
 import {
   recordResult,
@@ -11,6 +11,8 @@ import {
   loadProgress,
   clearProgress,
   getPlayerName,
+  getPracticeNumber,
+  setPracticeNumber,
 } from '../lib/storage.js'
 import { submitScore } from '../lib/supabase.js'
 import ResultModal from './ResultModal.jsx'
@@ -25,8 +27,7 @@ import ThemeToggle from './ThemeToggle.jsx'
  * pushing the score to the shared leaderboard. Each game component only has to
  * draw its board and say when it is solved.
  */
-export default function GameShell({ game, mode, requestedDifficulty }) {
-  const date = todayKey()
+export default function GameShell({ game, date, mode, requestedDifficulty }) {
   const isDaily = mode === 'daily'
 
   const [puzzle, setPuzzle] = useState(null)
@@ -39,7 +40,10 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
   const [showBoard, setShowBoard] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [stats, setStats] = useState(null)
-  const [practiceSeed, setPracticeSeed] = useState(0)
+  const [practiceNumber, setPracticeNumberShown] = useState(1)
+  const [round, setRound] = useState(0) // bumped by "Play another" to load the next puzzle
+  // Changes in the same update as the puzzle, so each puzzle gets a fresh board.
+  const [boardKey, setBoardKey] = useState(0)
   const [difficulty, setDifficulty] = useState(requestedDifficulty ?? difficultyForDate(date))
 
   const startedAt = useRef(null)
@@ -54,10 +58,15 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
 
     const load = async () => {
       try {
-        const next = isDaily ? await getDailyPuzzle(game, date) : getPracticePuzzle(game, difficulty)
+        const number = isDaily ? 0 : getPracticeNumber(game.id, date, difficulty)
+        const next = isDaily
+          ? await getDailyPuzzle(game, date)
+          : getPracticePuzzle(game, date, difficulty, number)
         if (cancelled) return
 
         setPuzzle(next)
+        setBoardKey((n) => n + 1)
+        setPracticeNumberShown(number)
 
         // A daily already finished today is shown as a finished board, not
         // handed back for a second run at the clock.
@@ -84,7 +93,7 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
     return () => {
       cancelled = true
     }
-  }, [game, date, isDaily, difficulty, practiceSeed])
+  }, [game, date, isDaily, difficulty, round])
 
   /* -------------------------------------------------------------- clock */
 
@@ -107,7 +116,10 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
       setStatus('done')
       setShowResult(true)
 
-      if (!isDaily) return
+      if (!isDaily) {
+        setPracticeNumber(game.id, date, difficulty, practiceNumber + 1)
+        return
+      }
 
       clearProgress(game.id, date)
       const next = recordResult(game.id, date, { won, timeMs })
@@ -129,7 +141,7 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
         }).catch(() => {})
       }
     },
-    [status, isDaily, game.id, date, puzzle],
+    [status, isDaily, game.id, date, puzzle, difficulty, practiceNumber],
   )
 
   const handleWin = useCallback((detail) => finish(true, detail), [finish])
@@ -146,7 +158,7 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
   const playAnother = () => {
     setShowResult(false)
     if (isDaily) navigate(`/g/${game.id}/practice?d=${difficulty}`)
-    else setPracticeSeed((n) => n + 1)
+    else setRound((n) => n + 1)
   }
 
   /* --------------------------------------------------------------- view */
@@ -164,7 +176,7 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
         </div>
         <div className="title">
           <h1>{game.name}</h1>
-          <span className="sub">{isDaily ? `No. ${puzzleNumber(date)}` : 'Practice'}</span>
+          <span className="sub">{isDaily ? `No. ${puzzleNumber(date)}` : `Practice ${practiceNumber}`}</span>
         </div>
         <div className="slot">
           <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label="Settings" title="Settings">
@@ -190,6 +202,8 @@ export default function GameShell({ game, mode, requestedDifficulty }) {
 
       {puzzle && (
         <Board
+          // Without a key the finished board would carry over into the next puzzle.
+          key={boardKey}
           puzzle={puzzle}
           solved={status === 'done'}
           outcome={outcome}
